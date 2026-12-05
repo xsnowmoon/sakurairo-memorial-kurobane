@@ -304,7 +304,7 @@ const BGM_TRACKS={
 };
 function bgmExpand(line){const out=[];if(!line)return out;for(let i=0;i<line.length;i++){out.push({m:line[i][0],l:line[i][1]});for(let j=1;j<line[i][1];j++)out.push(null)}return out}
 Object.keys(BGM_TRACKS).forEach(function(k){const tr=BGM_TRACKS[k];tr._mel=bgmExpand(tr.melody);tr._bas=bgmExpand(tr.bass);tr._arp=bgmExpand(tr.arp)});
-function bgmForNovel(tag){const t=tag||"";if(t.indexOf("ほっこり")>=0)return "hokkori";if(t.indexOf("句碑")>=0)return "kuhi";if(t.indexOf("黒羽の出来事")>=0)return "local";if(t.indexOf("の物語")>=0)return "story";if(t.indexOf("プロローグ")>=0)return "opening";if(t.indexOf("寝込")>=0||t.indexOf("見舞い")>=0||t.indexOf("ケンカ")>=0||t.indexOf("病気")>=0||t.indexOf("断念")>=0||t.indexOf("別れ")>=0)return "sad";if(t.indexOf("卒業")>=0||t.indexOf("告白")>=0)return "ending";if(t.indexOf("屋上")>=0&&t.indexOf("告白")<0)return "rooftop";if(t.indexOf("看病")>=0)return "sick";if(t.indexOf("電話")>=0||t.indexOf("メール")>=0)return "phone";if(t.indexOf("デート")>=0||t.indexOf("お部屋")>=0)return "date";if(t.indexOf("やきもち")>=0||t.indexOf("誤解")>=0||t.indexOf("ライバル")>=0||t.indexOf("秘密")>=0)return "choice";if(t.indexOf("夏祭り")>=0||t.indexOf("花火")>=0)return "matsuri";if(t.indexOf("体育祭")>=0||t.indexOf("球技")>=0||t.indexOf("マラソン")>=0)return "sports";if(t.indexOf("文化祭")>=0)return "culture";if(t.indexOf("スキー")>=0||t.indexOf("雪の日")>=0)return "snow";if(t.indexOf("海の一日")>=0)return "sea";if(t.indexOf("水泳")>=0||t.indexOf("プール")>=0)return "pool";if(t.indexOf("クリスマス")>=0)return "xmas";if(t.indexOf("イルミネーション")>=0)return "illumination";if(t.indexOf("初詣")>=0||t.indexOf("合格お守り")>=0)return "newyear";if(t.indexOf("バレンタイン")>=0||t.indexOf("ホワイトデー")>=0||t.indexOf("チョコ")>=0)return "valentine";if(t.indexOf("ハロウィン")>=0)return "halloween";if(t.indexOf("七夕")>=0)return "tanabata";if(t.indexOf("修学旅行")>=0)return "trip";if(t.indexOf("コンサート")>=0)return "concert";if(t.indexOf("期末")>=0||t.indexOf("テスト")>=0||t.indexOf("勉強会")>=0)return "exam";if(t.indexOf("誕生日")>=0)return "birthday";if(t.indexOf("プラネタリウム")>=0||t.indexOf("水族館")>=0||t.indexOf("夜の電話")>=0)return "night";if(t.indexOf("夏休み")>=0)return "summer";if(t.indexOf("桜の下")>=0)return "sakura";if(t.indexOf("梅雨")>=0)return "rain";return "event"}
+function bgmForNovel(tag){const t=tag||"";if(t.indexOf("ほっこり")>=0)return "hokkori";if(t.indexOf("句碑")>=0)return "kuhi";if(t.indexOf("黒羽の出来事")>=0)return "local";if(t.indexOf("の物語")>=0)return "story";if(t.indexOf("プロローグ")>=0)return "opening";if(t.indexOf("寝込")>=0||t.indexOf("見舞い")>=0||t.indexOf("ケンカ")>=0||t.indexOf("病気")>=0||t.indexOf("断念")>=0||t.indexOf("別れ")>=0)return "sad";if(t.indexOf("卒業")>=0||t.indexOf("告白")>=0)return "ending";if(t.indexOf("屋上")>=0&&t.indexOf("告白")<0)return "rooftop";if(t.indexOf("看病")>=0)return "sick";if(t.indexOf("電話")>=0||t.indexOf("メール")>=0)return "phone";if(t.indexOf("デート")>=0||t.indexOf("お部屋")>=0)return "date";if(t.indexOf("やきもち")>=0||t.indexOf("誤解")>=0||t.indexOf("ライバル")>=0||t.indexOf("秘密")>=0)return "choice";if(t.indexOf("夏祭り")>=0||t.indexOf("花火")>=0)return "matsuri";if(t.indexOf("体育祭")>=0||t.indexOf("球技")>=0||t.indexOf("マラソン")>=0)return "sports";if(t.indexOf("文化祭")>=0)return "culture";if(t.indexOf("スキー")>=0||t.indexOf("雪の日")>=0)return "snow";if(t.indexOf("海の一日")>=0)return "sea";if(t.indexOf("水泳")>=0||t.indexOf("プール")>=0)return "pool";if(t.indexOf("クリスマス")>=0)return "xmas";if(t.indexOf("イルミネーション")>=0)return "illumination";if(t.indexOf("初詣")>=0||t.indexOf("合格お守り")>=0)return "newyear";if(t.indexOf("バレンタイン")>=0||t.indexOf("ホワイトデー")>=0||t.indexOf("チョコ")>=0)return "valentine";if(t.indexOf("ハロウィン")>=0)return "halloween";if(t.indexOf("七夕")>=0)return "tanabata";if(t.indexOf("修学旅行")>=0)return "trip";if(t.indexOf("コンサート")>=0)return "concert";if(t.indexOf("期末")>=0||t.indexOf("テスト")>=0||t.indexOf("勉強会")>=0)return "exam";if(t.indexOf("誕生日")>=0)return "birthday";if(t.indexOf("プラネタリウム")>=0||t.indexOf("天文館")>=0||t.indexOf("水族館")>=0||t.indexOf("夜の電話")>=0)return "night";if(t.indexOf("夏休み")>=0)return "summer";if(t.indexOf("桜の下")>=0)return "sakura";if(t.indexOf("梅雨")>=0)return "rain";return "event"}
 let bgmName=null,bgmStep=0,bgmTimer=null;
 let bgmVolume=0.5;try{const __v=lsGet("sakura-memorial-vol-v1");if(typeof __v==="number"&&__v>=0&&__v<=1)bgmVolume=__v}catch(e){}
 /* ==== BGMのタブ間調整：鳴らすのは常に1タブだけ。隠れたタブ・後から開いたタブは自動で止まる ==== */
@@ -487,7 +487,7 @@ let scs=scenes;
 if(ov){scs=scenes.map((sc,i)=>{const c=Object.assign({},sc);if(ov.img)c.img=ov.img;if(ov.variant&&c.hero)c.variant=ov.variant;if(ov.texts&&ov.texts[i]!=null)c.text=ov.texts[i];return c})}
 scs=applyOpImg(scs,no);
 const __f0=scs[0];if(__f0&&!__f0.img&&!__f0.hero){const __rain=tag&&(tag.indexOf("雨")>=0||tag.indexOf("梅雨")>=0);$("novel-img").src=__rain?"assets/scene-rain.webp":(lastStageSrc||"assets/op01.webp");$("novel-img-chip").classList.add("hidden")} /* 2.60: 雨の物語は雨の風景から */
-show("screen-novel");novelQueue=scs;novelIdx=0;novelDone=done||null;
+show("screen-novel");novelQueue=scs;novelIdx=0;novelDone=done||null;const __nsk=$("set-skip");if(__nsk)__nsk.classList.remove("hidden");if(typeof updateSettingsBadge==="function")updateSettingsBadge();
 if(ov&&ov.fx){const d0=novelDone;novelDone=()=>{applyAdminFx(ov.fx);if(d0)d0()}}
 $("novel-tag").textContent=tag||"物語";setBGM(bgmForNovel(tag));renderNovel();
 }
@@ -510,10 +510,10 @@ if(sc.choices){ch.classList.remove("hidden");$("novel-next").classList.add("hidd
 sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("novel-next").classList.remove("hidden");if(c.effect)c.effect();novelIdx++;renderNovel()};ch.appendChild(b)});
 }else{ch.classList.add("hidden");$("novel-next").classList.remove("hidden")}
 }
-function finishNovel(){stopSpeak();const b=$("story-no-badge");if(b)b.classList.add("hidden");__adminCurNo=null;const d=novelDone;novelDone=null;if(d)d()}
+function finishNovel(){stopSpeak();const __nsk2=$("set-skip");if(__nsk2)__nsk2.classList.add("hidden");if(typeof updateSettingsBadge==="function")updateSettingsBadge();const b=$("story-no-badge");if(b)b.classList.add("hidden");__adminCurNo=null;const d=novelDone;novelDone=null;if(d)d()}
 $("novel-next").onclick=()=>{if(typeComplete())return;beep(520,.07);novelIdx++;renderNovel()};
 $("novel-stage").addEventListener("click",e=>{if(typeComplete())return;if(e.target.closest("button")||e.target.closest(".choices"))return;if(!$("novel-choices").classList.contains("hidden"))return;novelIdx++;renderNovel()});
-$("novel-skip").onclick=()=>finishNovel();
+if($("set-skip"))$("set-skip").onclick=function(){beep(660,.07);$("modal-settings").classList.add("hidden");if(typeof igActive!=="undefined"&&igActive){typeComplete();finishNovelInGame()}else finishNovel()};
 document.querySelectorAll(".btn-translate").forEach(b=>b.onclick=()=>{translateMode=!translateMode;document.querySelectorAll(".btn-translate").forEach(x=>x.textContent="⌨️ タイプモード: "+(translateMode?"OFF":"ON"));toast(translateMode?"⌨️ タイプモード: OFF（文章を一括表示します）":"⌨️ タイプモード: ON（タイプライター表示）")});
 $("novel-title").onclick=()=>{resetPlayState();__adminCurNo=null;show("screen-title");toast("タイトルに戻りました。「さっきの画面にもどる」で再開できます")};
 $("btn-resume").onclick=()=>{if(!S)return;beep(660,.08);if(S.ended){show("screen-ending")}else{show("screen-game");render()}};
@@ -638,7 +638,7 @@ if(met){
  if(hist.length)rows+='<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.8">🕘 二人の履歴：'+hist.map(x=>esc(x.label)).join("／")+"</div>";
 }
 $("profile-body").innerHTML=
- '<div style="display:flex;gap:14px;flex-wrap:wrap"><img src="'+heroImgBy(h,"smile")+'" alt="'+h.name+'" style="width:130px;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:12px">'+
+ '<div style="display:flex;gap:14px;flex-wrap:wrap"><img src="'+heroImgBy(h,"smile")+'" alt="'+h.name+'" style="width:130px;aspect-ratio:3/4;object-fit:contain;background-image:linear-gradient(rgba(255,250,246,.62),rgba(255,250,246,.62)),var(--bgimg);background-size:cover;background-position:center;background-color:#f3e2dc;--bgimg:url('+heroImgBy(h,"smile")+');border-radius:12px">'+
  '<div style="flex:1;min-width:210px"><h3 class="mincho" style="margin:0 0 2px;font-size:22px">'+h.name+'</h3><div style="font-weight:900;color:var(--pink-d);font-size:13px">'+h.role+'</div>'+
  (met?'<div style="font-weight:900;font-size:12.5px;margin-top:4px">📋 プロフィール開放度 Lv'+stage+"／5（好感度で開放）</div>":"")+
  '<p style="font-weight:500;line-height:1.8;font-size:13.5px;margin:8px 0">'+h.desc+"</p></div></div>"+
@@ -1394,6 +1394,40 @@ if(p.id==="room"){
  ],()=>{show("screen-game");render();gameBusy=false;nextTurn()},"🏠 お部屋デート");
  checkProfileUnlocks();return;
 }
+if(p.id==="tenmonkan"){ /* 2.76 ふれあいの丘天文館：ヒロインごとの星空デート（文字だけ） */
+ const delta=liked?14:9;
+ S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:5,close:8});
+ unlockMem("mem_tenmonkan_"+h.id);
+ addLog("ふれあいの丘天文館へ"+h.short+"と星空デート（好感度+"+delta+"、"+cost+"円）");chime();
+ const TM={
+ sakura:[
+  {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
+  {hero:h.id,who:h.name,variant:"planet",text:"わあ、星が近い…！ねえ、あの明るいの、何座かな"},
+  {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
+  {hero:h.id,who:h.name,variant:"shy",text:"へえ、そんなのあるんだ。今度は昼間に来て、見てみようよ。…でも今は、本物の星がいいな。隣にいるし"},
+  {hero:h.id,who:"　",variant:"smile",text:"望遠鏡をのぞく横顔と、降るような星空。帰り道、"+h.short+"が言った。「また来ようね、約束」"}],
+ akari:[
+  {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
+  {hero:h.id,who:h.name,variant:"planet",text:"星空って、走った後の空みたいに澄んでるね！深呼吸すると、星の匂いがしそう"},
+  {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
+  {hero:h.id,who:h.name,variant:"smile",text:"シミュレーションかあ。でもさ、本物の空の下で深呼吸するのが一番だと思うな。…あ、流れ星！願い事、間に合った？"},
+  {hero:h.id,who:"　",variant:"shy",text:"願い事は内緒、と笑う横顔。星空の下の"+h.short+"は、いつもより少しだけ静かだった。"}],
+ yuki:[
+  {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
+  {hero:h.id,who:h.name,variant:"planet",text:"…星の光って、何年も前の光なんですよね。…不思議です。遠い昔の光が、今ここに届くなんて"},
+  {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
+  {hero:h.id,who:h.name,variant:"shy",text:"知ってます。…でも、画面の中の星より、今こうして隣で見る星の方が…ずっと、綺麗です"},
+  {hero:h.id,who:"　",variant:"smile",text:"静かな丘の上、二人で見上げる星空。"+h.short+"の小さな声が、星明かりに溶けていった。"}],
+ rin:[
+  {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
+  {hero:h.id,who:h.name,variant:"planet",text:"生徒会長として、たまには空を見上げる時間も必要ね。…ふふ、星がこんなに多いなんて"},
+  {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
+  {hero:h.id,who:h.name,variant:"shy",text:"あら、詳しいのね。…でも今夜は、知識より景色を楽しみましょう。…あなたの隣で"},
+  {hero:h.id,who:"　",variant:"smile",text:"望遠鏡の向こうの土星と、隣の"+h.short+"の笑顔。どちらも、忘れられない夜になった。"}]
+ };
+ playNovel(TM[h.id]||TM.sakura,()=>{show("screen-game");render();gameBusy=false;nextTurn()},"🔭 ふれあいの丘天文館");
+ checkProfileUnlocks();return;
+}
 const delta=liked?14:8;
 S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:4,close:8});
 addLog(p.name+"へ"+h.short+"とデート（好感度+"+delta+"、"+cost+"円）");chime();
@@ -1417,7 +1451,7 @@ function relOf(hid){if(!S.rel)S.rel={};if(!S.rel[hid])S.rel[hid]={trust:10,close
 function addRel(hid,d){const r=relOf(hid);["trust","close","jealous"].forEach(k=>{if(d[k])r[k]=clamp(r[k]+d[k])});if(d.aff)S.aff[hid]=clamp(S.aff[hid]+d.aff)}
 function rippleJealous(exceptId,d){HEROINES.forEach(h=>{if(h.id!==exceptId&&S.met[h.id]&&S.aff[h.id]>=40)addRel(h.id,{jealous:d})})}
 function chanceRoll(pct){return Math.random()*100<pct}
-function dateCost(pid){return {room:500,park:800,library:800,cafe:1200,movie:1800,amuse:3000,museum:1500,sports:2000,concert:2500,planetarium:2200,aquarium:2000,sea:1500,pool:1000,river:1200}[pid]||1500}
+function dateCost(pid){return {room:500,park:800,library:800,cafe:1200,movie:1800,amuse:3000,museum:1500,sports:2000,concert:2500,planetarium:2200,tenmonkan:1500,aquarium:2000,sea:1500,pool:1000,river:1200}[pid]||1500}
 function pushHistory(hid,tag,label){if(!S.history)S.history={};if(!S.history[hid])S.history[hid]=[];S.history[hid].unshift({tag:tag,label:label,turn:S.turn});S.history[hid]=S.history[hid].slice(0,6)}
 function lastHistoryLabel(hid){const hh=S.history&&S.history[hid];return hh&&hh.length?hh[0].label:null}
 function profStageOf(hid){if(!S||!S.met[hid])return 0;const a=S.aff[hid];return a>=85?5:a>=70?4:a>=50?3:a>=30?2:1}
@@ -1455,7 +1489,7 @@ function weeklyHints(){
 }
 /* ---------- 病気・見舞い ---------- */
 function sickRest(done){
- S.sick=false;S.stats.tairyoku=clamp(S.stats.tairyoku+30);S.stats.stress=clamp(S.stats.stress-30);
+ S.sick=false;S.flags.sickRestTurn=S.turn; /* 2.76: 寝込み回復の週は週末プランを出さない */S.stats.tairyoku=clamp(S.stats.tairyoku+30);S.stats.stress=clamp(S.stats.stress-30);
  const vis=HEROINES.filter(h=>S.met[h.id]&&S.aff[h.id]>=55&&relOf(h.id).trust>=35).sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];
  if(vis){addRel(vis.id,{aff:6,trust:8,close:8});S.lastMeet[vis.id]=S.turn;addHurt(vis.id,-15);pushHistory(vis.id,"visit","見舞いに来てくれた日");unlockMem("mem_visit");unlockAch("visit");addLog(vis.short+"が見舞いに来てくれた。体力が回復した");
   playNovel([
@@ -1692,9 +1726,34 @@ function evRival(h,done){S.flags.rival=true;
  ()=>{if(h)addRel(h.id,{jealous:10});addLog("ライバル・蒼井翼が転校してきた");show("screen-game");render();done()},"⚔️ ライバル登場")}
 
 /* ================= TURN / ENDING ================= */
+/* ================= 2.76 ⑲ 金曜の週末プラン =================
+   通常週の終わり（コマンド／イベント終了後、次週へ進む前）に
+   「週末の予定」を4択で選ぶ。効果は小さめ＋一言テキスト付き。
+   長期休暇週は地域イベント2回を優先し、寝込んでいる週も出さない。 */
+function weekendPlan(done){
+ gameBusy=true;
+ const top=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0]||null;
+ const patchNext=function(patch){ /* 選択結果の文章を次の場面に差し込む（ゲーム内再生／ノベル画面の両対応） */
+  try{const a=(typeof igQueue!=="undefined")?igQueue[igIdx+1]:null;if(a)Object.assign(a,patch)}catch(e){}
+  try{const b=(typeof novelQueue!=="undefined")?novelQueue[novelIdx+1]:null;if(b)Object.assign(b,patch)}catch(e){}
+ };
+ const OUT_LINE={sakura:"ねえ、週末はどこ行く？…一緒なら、どこでも楽しいけどね",akari:"週末、体動かそうよ！…なんて、のんびり散歩でもいいけどね",yuki:"週末は…静かな場所がいいですね。…隣にいてくれるなら、どこでも",rin:"週末の予定、空けておいたわ。…あなたと過ごすため、よ"};
+ const choices=[];
+ if(top)choices.push({label:"💌 "+top.short+"と出かける",effect:()=>{S.aff[top.id]=clamp(S.aff[top.id]+3);addRel(top.id,{close:2});S.lastMeet[top.id]=S.turn;S.stats.stress=clamp(S.stats.stress-4);addLog("週末は"+top.short+"と出かけた（好感度+3）");patchNext({hero:top.id,who:top.name,variant:"smile",text:"「"+OUT_LINE[top.id]+"」\n週末、"+top.short+"と二人でのんびり過ごした。何気ない時間が、一番のご褒美だった。（好感度+3、ストレス-4）"})}});
+ else choices.push({label:"🚶 町を散歩する",effect:()=>{S.stats.stress=clamp(S.stats.stress-5);S.stats.kansei=clamp(S.stats.kansei+1);addLog("週末は黒羽の町を散歩した（ストレス-5）");patchNext({who:"　",text:"週末は一人で黒羽の町を散歩した。那珂川の風が、気持ちよかった。（ストレス-5、感受性+1）"})}});
+ choices.push({label:"🏠 家で休む",effect:()=>{const t=rnd(6,10),st=rnd(6,10);S.stats.tairyoku=clamp(S.stats.tairyoku+t);S.stats.stress=clamp(S.stats.stress-st);addLog("週末は家でゆっくり休んだ（体力+"+t+"、ストレス-"+st+"）");patchNext({who:"　",img:"assets/rest-day.webp",text:"週末は家でゆっくり休んだ。たまには何もしない日も、大事だ。（体力+"+t+"、ストレス-"+st+"）"})}});
+ choices.push({label:"📚 勉強する",effect:()=>{const g=rnd(2,4),st=rnd(1,3);S.stats.gakuryoku=clamp(S.stats.gakuryoku+g);S.stats.stress=clamp(S.stats.stress+st);addLog("週末も勉強した（学力+"+g+"）");patchNext({who:"　",img:"assets/study-night.webp",text:"週末も机に向かった。少しずつでも、積み重ねが力になる。（学力+"+g+"、ストレス+"+st+"）"})}});
+ choices.push({label:"☕ バイトする",effect:()=>{const pay=rnd(800,1500);S.money+=pay;S.stats.stress=clamp(S.stats.stress+rnd(2,4));S.stats.tairyoku=clamp(S.stats.tairyoku-rnd(2,4));addLog("週末バイトで稼いだ（バイト代+"+pay+"円）");patchNext({who:"　",text:"週末はカフェでバイト。常連さんの笑顔と、バイト代を手に入れた。（バイト代+"+pay+"円）"})}});
+ playNovel([
+  {who:"　",text:"金曜日の放課後。一週間が終わった。週末は、どう過ごそうか。",choices:choices},
+  {who:"　",text:"週末を過ごして、新しい一週間が始まる。"}
+ ],()=>{gameBusy=false;show("screen-game");render();done()},"📅 週末の予定");
+}
 function nextTurn(){
 if(!S||S.ended)return;
 if(S.turn>=TOTAL_TURNS){graduation();return}
+/* 2.76 ⑲金曜の週末プラン：通常週の終わりに週末の予定を選ぶ（長期休暇週・寝込み週は出さない） */
+if(!S.sick&&S.flags.sickRestTurn!==S.turn&&!isHolidayTurn(S.turn)&&S.flags.weekendDone!==S.turn){S.flags.weekendDone=S.turn;weekendPlan(()=>nextTurn());return}
 /* 休み期間は地域イベントを週2回保証（⑤）：進級前に黒羽の出来事を2本差し込む */
 if(isHolidayTurn(S.turn)&&S.flags.holReg!==S.turn){S.flags.holReg=S.turn;
  localEvent(()=>{kuhiEvent(()=>{advanceTurn()},null)},null);return}
@@ -1842,13 +1901,16 @@ $("btn-ending-replay").onclick=()=>{S=null;show("screen-name")};
 $("btn-ending-album").onclick=()=>{albumReturn="ending";openAlbum()};
 const _br=$("btn-ending-roll");if(_br)_br.onclick=()=>playEndRoll();
 $("btn-to-title").onclick=()=>{resetPlayState();show("screen-title")};
-$("btn-sound").onclick=()=>{const md=$("modal-volume");if(md){setBgmVolume(bgmVolume);md.classList.remove("hidden")}beep(700,.07)};
+/* 2.76 設定パネル（音量・文字・読上・動き・今の場面の操作を集約） */
+function updateSettingsBadge(){const gv=$("game-video"),gm=$("game-map"),sk=$("set-skip");const any=(gv&&!gv.classList.contains("hidden"))||(gm&&!gm.classList.contains("hidden"))||(sk&&!sk.classList.contains("hidden"));document.querySelectorAll(".btn-settings").forEach(function(b){let d=b.querySelector(".badge-dot");if(any&&!d){d=document.createElement("span");d.className="badge-dot";b.appendChild(d)}else if(!any&&d)d.remove()});const note=$("set-scene-note");if(note)note.classList.toggle("hidden",!!any)}
+function openSettings(){setBgmVolume(bgmVolume);applyTextSize();refreshSpeakBtns();refreshSpeakRateBtns();refreshKbBtns();updateSettingsBadge();$("modal-settings").classList.remove("hidden");beep(700,.07)}
+if($("btn-settings"))$("btn-settings").onclick=openSettings;
+if($("btn-settings-novel"))$("btn-settings-novel").onclick=openSettings;
+if($("settings-close"))$("settings-close").onclick=()=>$("modal-settings").classList.add("hidden");
+if($("modal-settings"))$("modal-settings").addEventListener("click",e=>{if(e.target.id==="modal-settings")$("modal-settings").classList.add("hidden")});
 /* ================= TEXT SIZE（2.50: 文字サイズ設定・スライダー式） ================= */
-function applyTextSize(){const v=(typeof META!=="undefined"&&META.textSize)||100;document.documentElement.style.setProperty("--ts",String(v/100));const r=$("ts-range");if(r)r.value=String(v);const l=$("ts-val");if(l)l.textContent=v+"%"}
-if($("btn-textsize"))$("btn-textsize").onclick=()=>{applyTextSize();const md=$("modal-textsize");if(md)md.classList.remove("hidden");beep(700,.07)};
-if($("ts-close"))$("ts-close").onclick=()=>$("modal-textsize").classList.add("hidden");
-if($("modal-textsize"))$("modal-textsize").addEventListener("click",e=>{if(e.target.id==="modal-textsize")$("modal-textsize").classList.add("hidden")});
-if($("ts-range"))$("ts-range").addEventListener("input",e=>{META.textSize=+e.target.value;applyTextSize();persistMeta()});
+function applyTextSize(){const v=(typeof META!=="undefined"&&META.textSize)||100;document.documentElement.style.setProperty("--ts",String(v/100));const r=$("set-ts-range");if(r)r.value=String(v);const l=$("set-ts-val");if(l)l.textContent=v+"%"}
+if($("set-ts-range"))$("set-ts-range").addEventListener("input",e=>{META.textSize=+e.target.value;applyTextSize();persistMeta()});
 if($("ts-reset"))$("ts-reset").onclick=()=>{META.textSize=100;applyTextSize();persistMeta();toast("文字サイズを標準（100%）に戻しました")};
 
 /* ================= ADMIN (maintenance) ================= */
@@ -1863,7 +1925,7 @@ function migrateBgmPaths(){if(!ADMIN.bgm)return;let changed=false;Object.keys(AD
 function adminStopMp3(){try{bgmAudio.pause()}catch(e){}}
 const RECOMMENDED_BGM={opening:"bgm/op01.mp3",title:"bgm/op01.mp3",ending:"bgm/ed01.mp3",trip:"bgm/song01.mp3",date:"bgm/song09.mp3",choice:"bgm/song18.mp3",phone:"bgm/song10.mp3",memory:"bgm/song03.mp3",sakura:"bgm/op02.mp3",tanabata:"bgm/song17.mp3",hokkori:"bgm/song19.mp3",night:"bgm/song20.mp3",story:"bgm/song21.mp3",sad:"bgm/song22.mp3",snow:"bgm/song23.mp3",daily_winter:"bgm/song23.mp3",rooftop:"bgm/song24.mp3",culture:"bgm/song25.mp3",daily_spring:"bgm/song32.mp3",daily_summer:"bgm/song26.mp3",daily_autumn:"bgm/song31.mp3",rain:"bgm/song33.mp3",birthday:"bgm/song34.mp3",exam:"bgm/song35.mp3",local:"bgm/song38.mp3",kuhi:"bgm/song15.mp3",matsuri:"bgm/song27.mp3",newyear:"bgm/song29.mp3",xmas:"bgm/song08.mp3",illumination:"bgm/song07.mp3",sick:"bgm/cafe13.mp3",valentine:"bgm/cafe10.mp3",halloween:"bgm/cafe16.mp3",concert:"bgm/cafe02.mp3",sea:"bgm/cafe29.mp3",pool:"bgm/cafe21.mp3",summer:"bgm/cafe22.mp3",sports:"bgm/cafe07.mp3"}; /* v2: BGM wa bgm folder no soutai pass de shitei (full URL demo ka. sono mama audio no src ni hairu) */
 function refreshBgmNow(){adminStopMp3();bgmAudio.dataset.track="";const cur=bgmName;bgmName=null;if(cur)setBGM(cur)}
-function setBgmVolume(v){bgmVolume=Math.min(1,Math.max(0,+v||0));try{bgmAudio.volume=bgmVolume}catch(e){}lsSet("sakura-memorial-vol-v1",bgmVolume);const pct=Math.round(bgmVolume*100)+"%";const l=$("vol-label");if(l)l.textContent=pct;const s1=$("vol-slider");if(s1)s1.value=Math.round(bgmVolume*100);const s2=$("gvol-range");if(s2)s2.value=Math.round(bgmVolume*100);const gv=$("gvol-val");if(gv)gv.textContent=pct;const sb=$("btn-sound");if(sb)sb.textContent=bgmVolume<=0?"🔇 無音":"🔊 音量"}
+function setBgmVolume(v){bgmVolume=Math.min(1,Math.max(0,+v||0));try{bgmAudio.volume=bgmVolume}catch(e){}lsSet("sakura-memorial-vol-v1",bgmVolume);const pct=Math.round(bgmVolume*100)+"%";const l=$("vol-label");if(l)l.textContent=pct;const s1=$("vol-slider");if(s1)s1.value=Math.round(bgmVolume*100);const s2=$("set-vol-range");if(s2)s2.value=Math.round(bgmVolume*100);const gv=$("set-vol-val");if(gv)gv.textContent=pct}
 function applyBgmSettings(){adminCollectBgm();persistAdmin();refreshBgmNow();toast("BGM設定を反映しました")}
 function applyRecommendedBgm(){ADMIN.bgmMode="rec";Object.keys(BGM_LABELS).forEach(k=>{ADMIN.bgm[k]=""});Object.keys(RECOMMENDED_BGM).forEach(k=>{ADMIN.bgm[k]=RECOMMENDED_BGM[k]});persistAdmin();refreshBgmNow();refreshBgmModeUI();toast("推奨BGMを設定しました（全場面に歌を割り当てました）")}
 function setBgmMode(m){ADMIN.bgmMode=(m==="light")?"light":"rec";persistAdmin();refreshBgmNow();refreshBgmModeUI();toast(ADMIN.bgmMode==="light"?"🎹 シンセBGM（軽量）に切り替えました。曲ファイルは読み込みません":"🎵 推奨BGM（標準）に切り替えました")} /* 2.57 */
@@ -2019,12 +2081,7 @@ $("adm-reset").onclick=()=>{if(!confirm("管理データをすべて初期化し
 $("adm-bgm-apply").onclick=()=>{applyBgmSettings()};
 $("btn-bgm-recommend").onclick=()=>{applyRecommendedBgm()};
 const __vs=$("vol-slider");if(__vs){__vs.value=Math.round(bgmVolume*100);const __vl=$("vol-label");if(__vl)__vl.textContent=Math.round(bgmVolume*100)+"%";__vs.addEventListener("input",e=>setBgmVolume(e.target.value/100))}
-const __gv=$("gvol-range");if(__gv)__gv.addEventListener("input",e=>setBgmVolume(e.target.value/100));
-if($("modal-volume"))$("modal-volume").addEventListener("click",e=>{if(e.target.id==="modal-volume")$("modal-volume").classList.add("hidden")});
-if($("gvol-close"))$("gvol-close").onclick=()=>$("modal-volume").classList.add("hidden");
-if($("gvol-mute"))$("gvol-mute").onclick=()=>setBgmVolume(0);
-if($("gvol-half"))$("gvol-half").onclick=()=>setBgmVolume(0.5);
-if($("gvol-max"))$("gvol-max").onclick=()=>setBgmVolume(1);
+const __gv=$("set-vol-range");if(__gv)__gv.addEventListener("input",e=>setBgmVolume(e.target.value/100));
 if($("gvol-test"))$("gvol-test").onclick=()=>{beep(660,.15);setTimeout(()=>beep(880,.15),180);setTimeout(()=>beep(1174,.28),360)};
 if($("gvol-tts"))$("gvol-tts").onclick=()=>{if(!speakJa("音量の確認です。この大きさで読み上げます"))toast("この端末・ブラウザでは読み上げが使えません")};
 if(__gv)__gv.addEventListener("change",()=>beep(760,.12));
@@ -2034,7 +2091,7 @@ $("adm-bgm-default").onclick=()=>{resetBgmToDefault();openAdmin()};
 $("adm-readme-link").onclick=e=>{e.preventDefault();$("modal-admin").classList.add("hidden");showDoc("doc-readme")};
 $("adm-close").onclick=()=>{adminCollectBgm();persistAdmin();$("modal-admin").classList.add("hidden");const cur=bgmName;if(cur){bgmName=null;setBGM(cur)}};
 $("modal-admin").addEventListener("click",e=>{if(e.target.id==="modal-admin")$("adm-close").onclick()});
-$("credit-admin").onclick=()=>{beep(660,.08);$("modal-about").classList.remove("hidden")};
+if($("btn-about-open"))$("btn-about-open").onclick=()=>{beep(660,.08);$("modal-about").classList.remove("hidden")};
 /* 2.61 作品情報モーダルと管理者メニュー入口（⚠️→進みます→選択） */
 $("about-close").onclick=()=>$("modal-about").classList.add("hidden");
 $("btn-qr").onclick=()=>{beep(660,.08);$("modal-qr").classList.remove("hidden")};
@@ -2189,7 +2246,7 @@ function renderAlbumGrid(){
  ALL_MEMORIES.forEach(m=>{
   const un=albumUnlocked.has(m.id)||(m.secret&&["end_sakura","end_akari","end_yuki","end_rin"].every(id=>albumUnlocked.has(id)));const h=hero(m.hero);const mImg=albumImgOf(m);
   const b=document.createElement("button");b.className="mem"+(un?"":" locked")+((!un&&m.tag==="エンディング")?" end-locked":"")+((!un&&m.secret)?" secret-locked":"");
-  b.innerHTML=(!un&&m.secret)?'<div class="mem-secret">？</div><div class="pad"><span class="tag">隠し</span><div class="t">？？？</div><div class="d">まだ集まっていない思い出</div></div>':'<img src="'+mImg+'" alt=""><div class="pad"><span class="tag '+(m.tag==="ほっこり"?"hokkori":m.tag==="エンディング"?"ending":"")+'">'+m.tag+'</span><div class="t">'+(un?m.title:"？？？")+'</div><div class="d">'+(un?m.date+"／"+h.name:"まだ集まっていない思い出")+'</div></div>';
+  b.innerHTML=(!un&&m.secret)?'<div class="mem-secret">？</div><div class="pad"><span class="tag">隠し</span><div class="t">？？？</div><div class="d">まだ集まっていない思い出</div></div>':'<div class="mem-imgwrap" style="--mem-bg:url('+mImg+')"><img src="'+mImg+'" alt=""></div><div class="pad"><span class="tag '+(m.tag==="ほっこり"?"hokkori":m.tag==="エンディング"?"ending":"")+'">'+m.tag+'</span><div class="t">'+(un?m.title:"？？？")+'</div><div class="d">'+(un?m.date+"／"+h.name:"まだ集まっていない思い出")+'</div></div>';
   b.onclick=()=>{if(!un){toast("まだ集まっていない思い出です");return}
    $("album-detail").classList.remove("hidden");
    $("detail-tag").textContent=m.tag+"｜"+m.date;$("detail-title").textContent=m.title;
@@ -2238,8 +2295,8 @@ function startOpening(){
  /* v2 fix: 先読み結果が空でも、固定のURL一覧でスライドショーを試みる（読み込めない画像は隠す） */
  const slides=opImages.length?opImages:Array.from({length:OP_MAX},(_,i)=>"assets/op"+String(i+1).padStart(2,"0")+".webp");
  A.onerror=()=>A.classList.add("hidden-op");B.onerror=()=>B.classList.add("hidden-op");
- if(slides.length){A.src=slides[0];
-  if(slides.length>1){opTimer=setInterval(()=>{opIdx=(opIdx+1)%slides.length;const showEl=opFront==="a"?B:A,hideEl=opFront==="a"?A:B;showEl.src=slides[opIdx];showEl.classList.remove("hidden-op");hideEl.classList.add("hidden-op");opFront=opFront==="a"?"b":"a"},4200)}
+ const __opStage=document.querySelector(".op-stage");if(slides.length){A.src=slides[0];if(__opStage)__opStage.style.setProperty("--op-bg","url('"+slides[0]+"')");
+  if(slides.length>1){opTimer=setInterval(()=>{opIdx=(opIdx+1)%slides.length;const showEl=opFront==="a"?B:A,hideEl=opFront==="a"?A:B;showEl.src=slides[opIdx];if(__opStage)__opStage.style.setProperty("--op-bg","url('"+slides[opIdx]+"')");showEl.classList.remove("hidden-op");hideEl.classList.add("hidden-op");opFront=opFront==="a"?"b":"a"},4200)}
  }else{A.removeAttribute("src");B.removeAttribute("src")}
  const url=(window.__MUSIC_BLOB_URL&&(adminBgmUrl("opening")||adminBgmUrl("title")||"bgm/op01.mp3")===window.__MUSIC_SRC_URL)?window.__MUSIC_BLOB_URL:(adminBgmUrl("opening")||adminBgmUrl("title")||"bgm/op01.mp3"); /* v2 fix: 全量DL済みの音楽があればそれを使う */
  if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}
@@ -2254,25 +2311,7 @@ $("btn-op-title").onclick=()=>{beep(660,.08);goTitle()};
 $("btn-to-title2").onclick=()=>{beep(660,.08);goTitle()};
 $("btn-opening").onclick=()=>{beep(784,.1);startOpening()};
 if($("btn-opening-title"))$("btn-opening-title").onclick=()=>{beep(784,.1);startOpening()};
-async function hardRefresh(){
- /* 2.43 強化版：ページ遷移だけではCDN/ブラウザのキャッシュを抜けられない事があるため、
-    まず index と css/js を「キャッシュ無効」で取り直して最新を確定させてから遷移する */
- const bust="r="+Date.now();
- try{
-  const base=location.href.split("?")[0].split("#")[0];
-  const res=await fetch(base+"?"+bust,{cache:"no-store"});
-  const html=await res.text();
-  const subs=[...html.matchAll(/(style\.css|data\.js|story\.js|engine\.js)\?b=([0-9]+)/g)];
-  await Promise.all(subs.map(x=>fetch(x[1]+"?b="+x[2],{cache:"no-store"}).catch(()=>{})));
- }catch(e){}
- try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
- try{const u=new URL(location.href);u.searchParams.set("r",String(Date.now()));location.replace(u.toString())}catch(e){location.reload()}
-}
-if($("btn-refresh"))$("btn-refresh").onclick=()=>{hardRefresh()};
-/* 2.64 ローディング画面専用：ランダムな ?r= を付けた別URLへ移動して読み直す（入口HTMLのキャッシュを飛ばす） */
-function forceRandomReload(){try{location.replace(location.pathname+"?r="+Date.now())}catch(e){location.reload()}}
-if($("btn-refresh-loading"))$("btn-refresh-loading").onclick=()=>{forceRandomReload()};
-if($("about-refresh"))$("about-refresh").onclick=()=>{hardRefresh()};
+/* 2.76: 手動更新ボタンは廃止。開く時の自動バージョンチェック（index.html head）だけ残す */
 const BGM_ALBUM_LIST=[["opening","オープニング","プロローグ","assets/op01.webp"],["title","タイトル","タイトル画面","assets/op10.webp"],["daily","通常（原曲）","本編の通常週（季節で下の4曲に変化）","assets/op16.webp"],["daily_spring","通常・春","春（3〜5月）のメイン画面","assets/sakura-smile.webp"],["daily_summer","通常・夏","夏（6〜8月）のメイン画面","assets/akari-sea.webp"],["daily_autumn","通常・秋","秋（9〜11月）のメイン画面","assets/op08.webp"],["daily_winter","通常・冬","冬（12〜2月）のメイン画面","assets/rin-winter.webp"],["event","イベント","行事などのイベント全般","assets/op22.webp"],["choice","選択肢・ドキドキ","選択肢・やきもち・秘密の場面","assets/rin.webp"],["date","デート","デート・お部屋デート","assets/sakura-date.webp"],["sad","悲しい場面","病気・別れの場面","assets/yuki-sick.webp"],["ending","エンディング","卒業・告白の場面","assets/sakura-ending.webp"],["hokkori","ほっこり","ほっこりイベント","assets/akari-smile.webp"],["local","黒羽の出来事","地域イベント","assets/basho-yakata.webp"],["kuhi","句碑めぐり","芭蕉の句碑めぐり","assets/kuhi01.webp"],["story","個別ストーリー","ヒロインの物語（章）","assets/yuki.webp"],["matsuri","夏祭り","夏祭り・花火大会・線香花火","assets/sakura-yukata.webp"],["sports","スポーツ行事","体育祭・球技大会・マラソン","assets/akari-gym.webp"],["culture","文化祭","文化祭と準備・片付け","assets/rin-gyouji.webp"],["sea","海・夏","海の一日","assets/sakura-sea.webp"],["snow","雪・冬","スキー合宿・雪の日","assets/akari-ski.webp"],["sakura","桜","伝説の桜の下で","assets/sakura-shy.webp"],["rain","梅雨・雨","梅雨の図書室","assets/yuki-smile.webp"],["tanabata","七夕","七夕","assets/rin-planet.webp"],["xmas","クリスマス","クリスマス","assets/sakura-winter.webp"],["illumination","イルミネーション","冬のイルミネーション","assets/rin-date.webp"],["newyear","初詣・正月","初詣・合格お守り","assets/yuki-yukata.webp"],["valentine","バレンタイン","バレンタイン・ホワイトデー・チョコ作り","assets/rin-shy.webp"],["halloween","ハロウィン","ハロウィン","assets/op20.webp"],["trip","修学旅行","修学旅行とその準備","assets/op18.webp"],["concert","コンサート","秋の音楽室コンサート","assets/rin-club.webp"],["exam","テスト・受験","期末テスト・勉強会","assets/sakura-gyouji.webp"],["birthday","誕生日","ヒロインの誕生日","assets/akari-date.webp"],["night","夜","夏休みの夜の電話・水族館の夜・プラネタリウム","assets/akari-planet.webp"],["pool","プール","水泳大会・プール","assets/akari-club.webp"],["summer","夏休み","夏休みの計画","assets/op06.webp"],["rooftop","屋上","屋上の伝説・卒業前日の屋上","assets/rin-grad.webp"],["sick","看病","看病の場面","assets/rin-sick.webp"],["phone","電話・メール","電話・メールの場面","assets/akari.webp"],["memory","回想","回想アルバムを開いている時","assets/op21.webp"]];
 function bgmStopAll(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}bgmName=null;mp3FilePlaying="";try{adminStopMp3()}catch(e){}if($("album-song-list"))renderSongLibrary()}
 function renderBgmAlbum(){
@@ -2394,14 +2433,14 @@ const ov=ADMIN.overrides[no];let scs=scenes;
 if(ov){scs=scenes.map((sc,i)=>{const c=Object.assign({},sc);if(ov.img)c.img=ov.img;if(ov.variant&&c.hero)c.variant=ov.variant;if(ov.texts&&ov.texts[i]!=null)c.text=ov.texts[i];return c})}
 scs=applyOpImg(scs,no);
 const __g0=scs[0];if(__g0&&!__g0.img&&!__g0.hero){const __rain=tag&&(tag.indexOf("雨")>=0||tag.indexOf("梅雨")>=0);$("game-img").src=__rain?"assets/scene-rain.webp":(lastStageSrc||"assets/op01.webp");$("game-img-chip").classList.add("hidden")} /* 2.60: 雨の物語は雨の風景から */
-igQueue=scs;igIdx=0;igDone=done||null;igActive=true;const __sk=$("game-skip");if(__sk)__sk.classList.remove("hidden");
+igQueue=scs;igIdx=0;igDone=done||null;igActive=true;const __sk=$("set-skip");if(__sk)__sk.classList.remove("hidden");
 if(ov&&ov.fx){const d0=igDone;igDone=()=>{applyAdminFx(ov.fx);if(d0)d0()}}
-setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const __fh=(scs.find(function(x){return x&&x.hero})||{}).hero||null;igVideoFile=videoForNovel(igTag,__fh);const __gv=$("game-video");if(__gv)__gv.classList.toggle("hidden",!igVideoFile);const __gsp=$("game-speak");if(__gsp)__gsp.classList.remove("hidden");const __gsr=$("game-speak-rate");if(__gsr)__gsr.classList.remove("hidden");const __gkb=$("game-kb");if(__gkb)__gkb.classList.remove("hidden");setBGM(bgmForNovel(tag));renderNovelInGame();scheduleAutoVideo();
+setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const __fh=(scs.find(function(x){return x&&x.hero})||{}).hero||null;igVideoFile=videoForNovel(igTag,__fh);const __gv=$("game-video");if(__gv)__gv.classList.toggle("hidden",!igVideoFile);updateSettingsBadge();setBGM(bgmForNovel(tag));renderNovelInGame();scheduleAutoVideo();
 }
 function renderNovelInGame(){
 stopSpeak();
 const sc=igQueue[igIdx];if(!sc){finishNovelInGame();return}
-igPlaceQuery=(sc&&sc.img)?placeOf(sc.img):null;const __gm=$("game-map");if(__gm)__gm.classList.toggle("hidden",!igPlaceQuery);
+igPlaceQuery=(sc&&sc.img)?placeOf(sc.img):null;const __gm=$("game-map");if(__gm)__gm.classList.toggle("hidden",!igPlaceQuery);updateSettingsBadge();
 const h=sc.hero?hero(sc.hero):null;
 if(sc.img){$("game-img").src=sc.img;lastStageSrc=sc.img;$("game-img-chip").classList.add("hidden")}
 else if(h){applyStageImg($("game-img"),$("game-img-chip"),h.id,pickVariant(h.id,sc.variant))}
@@ -2416,10 +2455,9 @@ if(sc.choices){ch.classList.remove("hidden");$("game-next").classList.add("hidde
 sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("game-next").classList.remove("hidden");if(c.effect)c.effect();igIdx++;renderNovelInGame()};ch.appendChild(b)});
 }else{ch.classList.add("hidden");$("game-next").classList.remove("hidden")}
 $("game-next").onclick=()=>{if(typeComplete())return;beep(520,.07);igIdx++;renderNovelInGame()};
-if($("game-skip"))$("game-skip").onclick=()=>{if(!igActive)return;beep(660,.07);typeComplete();finishNovelInGame()};
 $("game-hint").textContent="タップ／クリックで進む";
 }
-function finishNovelInGame(){igActive=false;__adminCurNo=null;const d=igDone;igDone=null;igQueue=[];$("game-hint").textContent="";const __sk2=$("game-skip");if(__sk2)__sk2.classList.add("hidden");const __gv2=$("game-video");if(__gv2)__gv2.classList.add("hidden");igVideoFile=null;const __gsp2=$("game-speak");if(__gsp2)__gsp2.classList.add("hidden");const __gsr2=$("game-speak-rate");if(__gsr2)__gsr2.classList.add("hidden");const __gkb2=$("game-kb");if(__gkb2)__gkb2.classList.add("hidden");const __gm2=$("game-map");if(__gm2)__gm2.classList.add("hidden");igPlaceQuery=null;stopSpeak();if(d)d()}
+function finishNovelInGame(){igActive=false;__adminCurNo=null;const d=igDone;igDone=null;igQueue=[];$("game-hint").textContent="";const __sk2=$("set-skip");if(__sk2)__sk2.classList.add("hidden");const __gv2=$("game-video");if(__gv2)__gv2.classList.add("hidden");igVideoFile=null;const __gm2=$("game-map");if(__gm2)__gm2.classList.add("hidden");igPlaceQuery=null;updateSettingsBadge();stopSpeak();if(d)d()}
 const __gsEl=$("game-stage");if(__gsEl)__gsEl.addEventListener("click",e=>{if(typeComplete())return;if(!igActive)return;if(e.target.closest("button")||e.target.closest(".choices"))return;if(!$("game-choices").classList.contains("hidden"))return;igIdx++;renderNovelInGame()});
 /* 2.45 仕様変更：動画はボタンに気づかれずスルーされるため、対象シーンに入ったら自動で再生する。
    1シーン列につき1回だけ。再生が終わる/失敗したら静かに閉じてノベルへ戻る（ボタン手動再生は従来どおり）。 */
@@ -2586,7 +2624,7 @@ function closeSpecial(){
  videoMode="list";
 }
 if($("btn-video-close"))$("btn-video-close").onclick=closeSpecial;
-if($("game-video"))$("game-video").onclick=function(){playEventVideo()};
+if($("game-video"))$("game-video").onclick=function(){$("modal-settings").classList.add("hidden");playEventVideo()};
 if($("btn-video-prev"))$("btn-video-prev").onclick=function(){playSpecialAt(specialIdx-1)};
 if($("btn-video-next"))$("btn-video-next").onclick=function(){playSpecialAt(specialIdx+1)};
 if($("btn-video-bgm"))$("btn-video-bgm").onclick=function(){setVideoBgm(!videoBgmOn)};
@@ -2688,13 +2726,13 @@ const SPEAK_RATES=[0.75,1,1.25,1.5,1.75,2];
 let speakRate=1,lastSpeakEl=null;
 try{const sr=parseFloat(localStorage.getItem("sakura-memorial-speakrate-v1"));if(SPEAK_RATES.includes(sr))speakRate=sr}catch(e){}
 function speakRateLabel(){return "速度 ×"+speakRate.toFixed(2).replace(/0$/,"")}
-function refreshSpeakRateBtns(){["game-speak-rate","novel-speak-rate"].forEach(function(id){const b=$(id);if(b)b.textContent=speakRateLabel()})}
+function refreshSpeakRateBtns(){["set-speak-rate"].forEach(function(id){const b=$(id);if(b)b.textContent=speakRateLabel()})}
 function cycleSpeakRate(){const i=SPEAK_RATES.indexOf(speakRate);speakRate=SPEAK_RATES[(i+1)%SPEAK_RATES.length];try{localStorage.setItem("sakura-memorial-speakrate-v1",String(speakRate))}catch(e){}refreshSpeakRateBtns();refreshSpeakBtns();toast("読み上げ速度 "+speakRateLabel());if(lastSpeakEl&&"speechSynthesis" in window&&speechSynthesis.speaking)speakFrom(lastSpeakEl)}
 let speakAuto=false,lastSpokenKey="";
 try{speakAuto=localStorage.getItem("sakura-memorial-speakauto-v1")==="1"}catch(e){}
 function speakTextOf(sc,h){return (sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公")}
 function autoSpeak(screen,idx,sc,h){if(!speakAuto)return;const t=speakTextOf(sc,h).trim();if(!t)return;const key=screen+":"+idx+":"+t;if(key===lastSpokenKey)return;lastSpokenKey=key;speakJa(t)}
-function refreshSpeakBtns(){["game-speak","novel-speak"].forEach(function(id){const b=$(id);if(b)b.textContent=speakAuto?"🔊 読上ON":"🔇 読上OFF"})}
+function refreshSpeakBtns(){["set-speak"].forEach(function(id){const b=$(id);if(b)b.textContent=speakAuto?"🔊 読上ON":"🔇 読上OFF"})}
 function toggleSpeakAuto(elId){speakAuto=!speakAuto;try{localStorage.setItem("sakura-memorial-speakauto-v1",speakAuto?"1":"0")}catch(e){}refreshSpeakBtns();if(speakAuto){toast("読み上げON：文章が自動で読み上げられます");speakFrom(elId)}else{stopSpeak();toast("読み上げOFF")}}
 function speakFrom(elId){lastSpeakEl=elId;
  const el=$(elId);if(!el)return;
@@ -2702,19 +2740,16 @@ function speakFrom(elId){lastSpeakEl=elId;
  const text=(el.textContent||"").trim();if(!text)return;
  if(!speakJa(text))toast("この環境では読み上げに対応していません");
 }
-if($("game-speak"))$("game-speak").onclick=function(){toggleSpeakAuto("game-text")};
-if($("novel-speak"))$("novel-speak").onclick=function(){toggleSpeakAuto("novel-text")};
-if($("game-speak-rate"))$("game-speak-rate").onclick=function(){cycleSpeakRate()};
-if($("novel-speak-rate"))$("novel-speak-rate").onclick=function(){cycleSpeakRate()};
+if($("set-speak"))$("set-speak").onclick=function(){toggleSpeakAuto($("screen-novel").classList.contains("hidden")?"game-text":"novel-text")};
+if($("set-speak-rate"))$("set-speak-rate").onclick=function(){cycleSpeakRate()};
 refreshSpeakRateBtns();
 /* 2.32 1枚絵モーション（ケン・バーンズ）ON/OFF：既定ON、設定は保存 */
 let kbOn=true;
 try{kbOn=localStorage.getItem("sakura-memorial-kb-v1")!=="0"}catch(e){}
-function refreshKbBtns(){["game-kb","novel-kb"].forEach(function(id){const b=$(id);if(b)b.textContent=kbOn?"🎞 動きON":"🎞 動きOFF"})}
+function refreshKbBtns(){["set-kb"].forEach(function(id){const b=$(id);if(b)b.textContent=kbOn?"🎞 動きON":"🎞 動きOFF"})}
 function applyKb(){document.body.classList.toggle("kb-on",kbOn);refreshKbBtns()}
 function toggleKb(){kbOn=!kbOn;try{localStorage.setItem("sakura-memorial-kb-v1",kbOn?"1":"0")}catch(e){}applyKb();toast(kbOn?"画面の動きON：場面の絵がゆっくり動きます":"画面の動きOFF")}
-if($("game-kb"))$("game-kb").onclick=function(){toggleKb()};
-if($("novel-kb"))$("novel-kb").onclick=function(){toggleKb()};
+if($("set-kb"))$("set-kb").onclick=function(){toggleKb()};
 applyKb();
 try{if("speechSynthesis" in window&&speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){try{speechSynthesis.getVoices()}catch(e){}})}catch(e){}
 
@@ -2722,8 +2757,11 @@ try{if("speechSynthesis" in window&&speechSynthesis.addEventListener)speechSynth
 let igPlaceQuery=null;
 function placeOf(img){if(!img)return null;const base=String(img).split("/").pop();const map=window.SAKURA_PLACE_MAP||{};return map[base]||null}
 function openPlaceMap(q){if(!q)return;window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),"_blank")}
-if($("game-map"))$("game-map").onclick=function(){openPlaceMap(igPlaceQuery)};
+if($("game-map"))$("game-map").onclick=function(){$("modal-settings").classList.add("hidden");openPlaceMap(igPlaceQuery)};
 if($("detail-map"))$("detail-map").onclick=function(){openPlaceMap(this.getAttribute("data-q"))};
+/* 2.76: 絵全体表示（contain）のぼかし背景を、画像の差し替えに追随させる */
+function syncBackdrop(img){if(!img)return;const src=img.getAttribute("src");if(!src)return;const wrap=img.closest(".stage-imgwrap");if(wrap)wrap.style.setProperty("--stage-bg","url('"+src+"')");if(img.id==="detail-img"||img.id==="ending-img")img.style.setProperty("--bgimg","url('"+src+"')")}
+["game-img","novel-img","detail-img","ending-img"].forEach(function(id){const img=$(id);if(!img)return;syncBackdrop(img);new MutationObserver(function(){syncBackdrop(img)}).observe(img,{attributes:true,attributeFilter:["src"]})});
 
 /* ================= 聖地巡礼（観光案内） ================= */
 function openPilgrim(){show("screen-pilgrim");renderPilgrim()}
@@ -2732,7 +2770,7 @@ function renderPilgrim(){
  box.innerHTML=(window.SAKURA_PILGRIM||[]).map(function(p){
   const q=placeOf(p.img);
   return '<div class="card" style="margin-bottom:12px;display:flex;gap:12px;align-items:flex-start">'
-   +'<img src="'+p.img+'" alt="" loading="lazy" style="width:110px;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:10px;flex:none">'
+   +'<img src="'+p.img+'" alt="" loading="lazy" style="width:110px;aspect-ratio:3/4;object-fit:contain;background-image:linear-gradient(rgba(255,250,246,.62),rgba(255,250,246,.62)),var(--bgimg);background-size:cover;background-position:center;background-color:#f3e2dc;--bgimg:url('+p.img+');border-radius:10px;flex:none">'
    +'<div style="flex:1;min-width:0"><h3 class="mincho" style="margin:0 0 4px;font-size:17px">'+p.name+'</h3>'
    +(p.haiku?'<p style="margin:0 0 4px;font-weight:700;line-height:1.8">「'+p.haiku+'」</p>':"")
    +'<p style="margin:0 0 8px;font-weight:500;line-height:1.8;color:var(--muted)">'+p.note+'</p>'

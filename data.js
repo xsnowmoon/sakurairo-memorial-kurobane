@@ -66,7 +66,7 @@ const HEROINES=[
  {id:"yuki",name:"月島 ゆき",short:"ゆき",img:"assets/yuki.webp",color:"#5b6ee1",
   imgs:{normal:"assets/yuki.webp",smile:"assets/yuki-smile.webp",shy:"assets/yuki-shy.webp",date:"assets/yuki-date.webp",yukata:"assets/yuki-yukata.webp",gyouji:"assets/yuki-gyouji.webp",gym:"assets/yuki-gym.webp",club:"assets/yuki-club.webp",winter:"assets/yuki-winter.webp",ski:"assets/yuki-ski.webp",planet:"assets/yuki-planet.webp",sick:"assets/yuki-sick.webp",sea:"assets/yuki-sea.webp",grad:"assets/yuki-grad.webp",ending:"assets/yuki-ending.webp"},
   order:["normal","smile","shy","date","yukata","gyouji","gym","club","winter","ski","planet","sick","sea","grad","ending"],
-  role:"文芸部・図書委員",like:["library","movie","cafe","planetarium","aquarium"],stat:"gakuryoku",statName:"学力",
+  role:"文芸部・図書委員",like:["library","movie","cafe","planetarium","tenmonkan","aquarium"],stat:"gakuryoku",statName:"学力",
   profile:{birthday:"12月3日",blood:"A型",club:"文芸部・図書委員",hobby:"読書・小説を書くこと・星を見ること",personality:"静かで内向的。でも好きな事の話になると止まらない。自作の小説は秘密。",fav:"素敵な栞と星空の本",dislike:"騒がしい場所・注目されること",gift:"bookmark",giftName:"星空の栞",mail:"yuki.tsukishima@sakuramail.jp",tel:"090-4567-8123",roots:"実は、月島家は芭蕉が黒羽に逗留した頃からの家系。先祖は芭蕉の句会に連なった友人の一人で、句碑に詳しいのは家に伝わる記録のおかげ。そして家宝として、世間には知られていない芭蕉直筆の俳句の短冊が、今も大切に守られている",secret:"実は、書いている小説の主人公のモデルは、身近なあの人――あなたなんだ"},
   desc:"文芸部で図書委員。静かで本が好き。人と話すのは苦手だが、好きな本の話になると目が輝く。",
   lines:[
@@ -98,7 +98,7 @@ const HEROINES=[
  {id:"rin",name:"藤原 りん",short:"りん",img:"assets/rin.webp",color:"#b8860b",
   imgs:{normal:"assets/rin.webp",smile:"assets/rin-smile.webp",shy:"assets/rin-shy.webp",date:"assets/rin-date.webp",yukata:"assets/rin-yukata.webp",gyouji:"assets/rin-gyouji.webp",gym:"assets/rin-gym.webp",club:"assets/rin-club.webp",winter:"assets/rin-winter.webp",planet:"assets/rin-planet.webp",ski:"assets/rin-ski.webp",sick:"assets/rin-sick.webp",sea:"assets/rin-sea.webp",grad:"assets/rin-grad.webp",ending:"assets/rin-ending.webp"},
   order:["normal","smile","shy","date","yukata","gyouji","gym","club","winter","planet","ski","sick","sea","grad","ending"],
-  role:"生徒会長",like:["museum","concert","cafe","planetarium"],stat:"geijutsu",statName:"芸術",
+  role:"生徒会長",like:["museum","concert","cafe","planetarium","tenmonkan"],stat:"geijutsu",statName:"芸術",
   profile:{birthday:"2月11日",blood:"AB型",club:"生徒会（会長）・ピアノ",hobby:"ピアノ・紅茶・猫カフェ巡り（秘密）",personality:"凛とした完璧主義者。期待に応えようと無理をしがち。甘いものと猫に弱い。",fav:"高級チョコと猫グッズ",dislike:"だらしない服装・約束を破る人",gift:"choco",giftName:"高級チョコ",mail:"rin.fujiwara@sakuramail.jp",tel:"090-5678-1234",roots:"実は、藤原家は黒羽の旧家。那須神社の例大祭では、今も巫女の舞を奉納する役目を受け継いでいる。凛とした佇まいは、その家系に流れる気品ゆえ",secret:"実は、猫カフェの常連で、店員さんに『りんちゃん』と呼ばれている"},
   desc:"生徒会長。成績優秀、ピアノも弾ける才女。凛としているが、実は甘いものと猫に弱い一面がある。",
   lines:[
@@ -139,6 +139,7 @@ const PLACES=[
  {id:"sports",name:"🎾 スポーツ観戦",desc:"応援で熱く"},
  {id:"concert",name:"🎻 コンサート",desc:"音楽の午後"},
  {id:"planetarium",name:"🔭 プラネタリウム",desc:"満天の星空"},
+ {id:"tenmonkan",name:"🌌 ふれあいの丘天文館",desc:"丘の上で星空観望"},
  {id:"aquarium",name:"🐠 水族館",desc:"青い水槽の世界"},
  {id:"sea",name:"🌊 海・ビーチ",desc:"夏の海辺（夏のみ）"},
  {id:"pool",name:"🏊 プール",desc:"水しぶきと笑顔（夏のみ）"},
@@ -506,7 +507,11 @@ const NEW_MEMORIES=[
 {id:"mem_bad_player01",title:"バッド：一人の屋上",date:"卒業式",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player01.webp",text:"誰も来ない屋上に一人。伝説の場所で、夕日だけが沈んでいった。",cond:"人生型エンディングに到達する"},
 {id:"mem_bad_player02",title:"バッド：一人の校門",date:"卒業式",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player02.webp",text:"桜舞う校門を一人で出ていく。振り返る先に、待つ人はいなかった。",cond:"人生型エンディング「何も成し遂げられなかった型」に到達する"},
 {id:"mem_bad_player03",title:"バッド：雨の駅ホーム",date:"卒業後",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player03.webp",text:"雨の駅ホーム、一人電車を待つ。あと少しの勇気があれば、景色は違ったかもしれない。",cond:"「もう少しだった春」エンディングに到達する"},
-{id:"mem_bad_player04",title:"バッド：窓際の席",date:"夕方",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player04.webp",text:"夕方の空の教室、窓際の席。放課後のざわめきは、もう戻らない。",cond:"ライバルエンディングに到達する"}
+{id:"mem_bad_player04",title:"バッド：窓際の席",date:"夕方",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player04.webp",text:"夕方の空の教室、窓際の席。放課後のざわめきは、もう戻らない。",cond:"ライバルエンディングに到達する"},
+{id:"mem_tenmonkan_sakura",title:"天文館の星空（さくら）",date:"休日",hero:"sakura",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、さくらと星空観望。望遠鏡をのぞく横顔と、降るような星空。「また来ようね、約束」",cond:"デート先「ふれあいの丘天文館」にさくらと行く"},
+{id:"mem_tenmonkan_akari",title:"天文館の星空（あかり）",date:"休日",hero:"akari",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、あかりと星空観望。流れ星に願い事は間に合ったのか、答えは内緒のまま。",cond:"デート先「ふれあいの丘天文館」にあかりと行く"},
+{id:"mem_tenmonkan_yuki",title:"天文館の星空（ゆき）",date:"休日",hero:"yuki",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、ゆきと星空観望。何年も前の星の光と、隣で見る今の星。「画面の中の星より、ずっと綺麗です」",cond:"デート先「ふれあいの丘天文館」にゆきと行く"},
+{id:"mem_tenmonkan_rin",title:"天文館の星空（りん）",date:"休日",hero:"rin",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、りんと星空観望。望遠鏡の向こうの土星と、隣の笑顔。知識より景色を楽しんだ夜。",cond:"デート先「ふれあいの丘天文館」にりんと行く"}
 ];
 NEW_MEMORIES.forEach(m=>{if(!ALL_MEMORIES.some(x=>x.id===m.id))ALL_MEMORIES.push(m)});
 /* 既存エントリの正規化：カテゴリと解放条件テキストを付与（攻略本生成用） */
