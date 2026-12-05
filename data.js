@@ -5,7 +5,7 @@ const HEROINES=[
   imgs:{normal:"assets/sakura.webp",smile:"assets/sakura-smile.webp",shy:"assets/sakura-shy.webp",date:"assets/sakura-date.webp",yukata:"assets/sakura-yukata.webp",gyouji:"assets/sakura-gyouji.webp",gym:"assets/sakura-gym.webp",club:"assets/sakura-club.webp",winter:"assets/sakura-winter.webp",ski:"assets/sakura-ski.webp",sick:"assets/sakura-sick.webp",planet:"assets/sakura-planet.webp",sea:"assets/sakura-sea.webp",grad:"assets/sakura-grad.webp",ending:"assets/sakura-ending.webp"},
   order:["normal","smile","shy","date","yukata","gyouji","gym","club","winter","ski","sick","planet","sea","grad","ending"],
   role:"幼なじみ・クラスメイト",like:["park","cafe","movie","aquarium","river"],stat:"miryoku",statName:"魅力",
-  profile:{birthday:"9月18日",blood:"O型",club:"帰宅部（みんなの手伝い）",hobby:"お菓子作り・園芸",personality:"明るく面倒見がいい。少しお節介で、自分の気持ちは後回しにしがち。",fav:"手作りクッキーと桜の小物",dislike:"辛いもの・ホラー映画",gift:"cookie",giftName:"手作りクッキー",mail:"sakura.hana@sakuramail.jp",tel:"090-2345-6781",roots:"実は、実家は商店街の老舗和菓子屋。子どもの頃から店を手伝い、お菓子作りの腕前は店仕込み。桜の季節にだけ並ぶ限定の和菓子は、毎年楽しみに待つ常連客がいるほどの人気だという",secret:"実は、小さい頃に交わした約束を書いた手紙を、今も筆箱に入れて持ち歩いている"},
+  profile:{birthday:"9月18日",blood:"O型",club:"帰宅部（みんなの手伝い）",hobby:"お菓子作り・園芸",personality:"明るく面倒見がいい。少しお節介で、自分の気持ちは後回しにしがち。",fav:"手作りクッキーと桜の小物",dislike:"辛いもの・ホラー映画",gift:"cookie",giftName:"手作りクッキー",mail:"ΣЙψЧ@example.jp",tel:"090-ΣЙψЧ-✿✿✿✿",roots:"実は、実家は商店街の老舗和菓子屋。子どもの頃から店を手伝い、お菓子作りの腕前は店仕込み。桜の季節にだけ並ぶ限定の和菓子は、毎年楽しみに待つ常連客がいるほどの人気だという",secret:"実は、小さい頃に交わした約束を書いた手紙を、今も筆箱に入れて持ち歩いている"},
   desc:"隣の家に住む幼なじみ。明るくて面倒見がよく、クラスの人気者。昔、桜の木の下で「また一緒に帰ろう」と約束した。",
   lines:[
    {q:"帰り、黒羽城址公園に寄ってかない？桜、そろそろ見頃だよ",a:"行こう",b:"今日は真っ直ぐ帰る",ra:6,rb:-2,ta:"さくら「やった！あそこの桜、今年もすごいんだから。…{call}と見るのが、一番好きなんだけどね」",tb:"さくら「そっか…。じゃあまた今度ね」少し寂しそうに笑った。"},
@@ -36,7 +36,7 @@ const HEROINES=[
   imgs:{normal:"assets/akari.webp",smile:"assets/akari-smile.webp",shy:"assets/akari-shy.webp",date:"assets/akari-date.webp",yukata:"assets/akari-yukata.webp",gyouji:"assets/akari-gyouji.webp",gym:"assets/akari-gym.webp",club:"assets/akari-club.webp",winter:"assets/akari-winter.webp",ski:"assets/akari-ski.webp",planet:"assets/akari-planet.webp",sick:"assets/akari-sick.webp",sea:"assets/akari-sea.webp",grad:"assets/akari-grad.webp",ending:"assets/akari-ending.webp"},
   order:["normal","smile","shy","date","yukata","gyouji","gym","club","winter","ski","planet","sick","sea","grad","ending"],
   role:"テニス部・エース",like:["amuse","sports","park","sea","pool","river"],stat:"undou",statName:"運動",
-  profile:{birthday:"7月25日",blood:"B型",club:"テニス部（エース）",hobby:"スポーツ全般・早朝ランニング",personality:"全力で明るい負けず嫌い。弱音を吐くのが苦手で、無理を隠してしまう。",fav:"スポーツドリンクとタオル",dislike:"じっとしていること・雨の日",gift:"drink",giftName:"スポーツドリンク",mail:"akari-star@sakuramail.jp",tel:"090-3456-7812",roots:"実は、先祖は那珂川で渡し船の船頭を務め、鮎を獲って商いをしてきた家系。実家はいまも那珂川の鮎屋（観光やな）を営み、夏になれば看板娘として店に立つ。河原でテニスの練習に励むのは、店の手伝いの合間に通い続けた、大好きな場所だからだ",secret:"実は、編み物が得意で、チームメイトのタオルにこっそり刺繍をしている"},
+  profile:{birthday:"7月25日",blood:"B型",club:"テニス部（エース）",hobby:"スポーツ全般・早朝ランニング",personality:"全力で明るい負けず嫌い。弱音を吐くのが苦手で、無理を隠してしまう。",fav:"スポーツドリンクとタオル",dislike:"じっとしていること・雨の日",gift:"drink",giftName:"スポーツドリンク",mail:"★☆★☆@example.jp",tel:"090-★☆★☆-♪♪♪♪",roots:"実は、先祖は那珂川で渡し船の船頭を務め、鮎を獲って商いをしてきた家系。実家はいまも那珂川の鮎屋（観光やな）を営み、夏になれば看板娘として店に立つ。河原でテニスの練習に励むのは、店の手伝いの合間に通い続けた、大好きな場所だからだ",secret:"実は、編み物が得意で、チームメイトのタオルにこっそり刺繍をしている"},
   desc:"テニス部のエース。いつも全力、笑顔がまぶしい。負けず嫌いだが、弱った人を見ると放っておけない。",
   lines:[
    {q:"ねえ、夏休み、那珂川に川遊び行こうよ！鮎も食べたい！",a:"行こう！楽しみだ",b:"川はちょっと…",ra:7,rb:-3,ta:"あかり「やったー！黒羽の鮎、絶対食べてほしいんだ。川で遊んで、鮎食べて、最高の夏にしよう！」",tb:"あかり「えー、もったいない！{call}、損してるよ？」"},
@@ -67,7 +67,7 @@ const HEROINES=[
   imgs:{normal:"assets/yuki.webp",smile:"assets/yuki-smile.webp",shy:"assets/yuki-shy.webp",date:"assets/yuki-date.webp",yukata:"assets/yuki-yukata.webp",gyouji:"assets/yuki-gyouji.webp",gym:"assets/yuki-gym.webp",club:"assets/yuki-club.webp",winter:"assets/yuki-winter.webp",ski:"assets/yuki-ski.webp",planet:"assets/yuki-planet.webp",sick:"assets/yuki-sick.webp",sea:"assets/yuki-sea.webp",grad:"assets/yuki-grad.webp",ending:"assets/yuki-ending.webp"},
   order:["normal","smile","shy","date","yukata","gyouji","gym","club","winter","ski","planet","sick","sea","grad","ending"],
   role:"文芸部・図書委員",like:["library","movie","cafe","planetarium","tenmonkan","aquarium"],stat:"gakuryoku",statName:"学力",
-  profile:{birthday:"12月3日",blood:"A型",club:"文芸部・図書委員",hobby:"読書・小説を書くこと・星を見ること",personality:"静かで内向的。でも好きな事の話になると止まらない。自作の小説は秘密。",fav:"素敵な栞と星空の本",dislike:"騒がしい場所・注目されること",gift:"bookmark",giftName:"星空の栞",mail:"yuki.tsukishima@sakuramail.jp",tel:"090-4567-8123",roots:"実は、月島家は芭蕉が黒羽に逗留した頃からの家系。先祖は芭蕉の句会に連なった友人の一人で、句碑に詳しいのは家に伝わる記録のおかげ。そして家宝として、世間には知られていない芭蕉直筆の俳句の短冊が、今も大切に守られている",secret:"実は、書いている小説の主人公のモデルは、身近なあの人――あなたなんだ"},
+  profile:{birthday:"12月3日",blood:"A型",club:"文芸部・図書委員",hobby:"読書・小説を書くこと・星を見ること",personality:"静かで内向的。でも好きな事の話になると止まらない。自作の小説は秘密。",fav:"素敵な栞と星空の本",dislike:"騒がしい場所・注目されること",gift:"bookmark",giftName:"星空の栞",mail:"☾☽☾☽@example.jp",tel:"090-☾☽☾☽-❄❄❄❄",roots:"実は、月島家は芭蕉が黒羽に逗留した頃からの家系。先祖は芭蕉の句会に連なった友人の一人で、句碑に詳しいのは家に伝わる記録のおかげ。そして家宝として、世間には知られていない芭蕉直筆の俳句の短冊が、今も大切に守られている",secret:"実は、書いている小説の主人公のモデルは、身近なあの人――あなたなんだ"},
   desc:"文芸部で図書委員。静かで本が好き。人と話すのは苦手だが、好きな本の話になると目が輝く。",
   lines:[
    {q:"今度、黒羽の句碑巡りをしませんか？芭蕉の石碑が、町なかに点々とあるんです",a:"行こう、案内して",b:"石碑かあ…",ra:7,rb:-2,ta:"ゆき「…！はい、私のメモした地図、持ってきますね。…二人で全部回れたら、きっと素敵ですね」",tb:"ゆき「…そうですか。地味だけど、静かでいい所ばかりなんですよ」"},
@@ -99,7 +99,7 @@ const HEROINES=[
   imgs:{normal:"assets/rin.webp",smile:"assets/rin-smile.webp",shy:"assets/rin-shy.webp",date:"assets/rin-date.webp",yukata:"assets/rin-yukata.webp",gyouji:"assets/rin-gyouji.webp",gym:"assets/rin-gym.webp",club:"assets/rin-club.webp",winter:"assets/rin-winter.webp",planet:"assets/rin-planet.webp",ski:"assets/rin-ski.webp",sick:"assets/rin-sick.webp",sea:"assets/rin-sea.webp",grad:"assets/rin-grad.webp",ending:"assets/rin-ending.webp"},
   order:["normal","smile","shy","date","yukata","gyouji","gym","club","winter","planet","ski","sick","sea","grad","ending"],
   role:"生徒会長",like:["museum","concert","cafe","planetarium","tenmonkan"],stat:"geijutsu",statName:"芸術",
-  profile:{birthday:"2月11日",blood:"AB型",club:"生徒会（会長）・ピアノ",hobby:"ピアノ・紅茶・猫カフェ巡り（秘密）",personality:"凛とした完璧主義者。期待に応えようと無理をしがち。甘いものと猫に弱い。",fav:"高級チョコと猫グッズ",dislike:"だらしない服装・約束を破る人",gift:"choco",giftName:"高級チョコ",mail:"rin.fujiwara@sakuramail.jp",tel:"090-5678-1234",roots:"実は、藤原家は黒羽の旧家。那須神社の例大祭では、今も巫女の舞を奉納する役目を受け継いでいる。凛とした佇まいは、その家系に流れる気品ゆえ",secret:"実は、猫カフェの常連で、店員さんに『りんちゃん』と呼ばれている"},
+  profile:{birthday:"2月11日",blood:"AB型",club:"生徒会（会長）・ピアノ",hobby:"ピアノ・紅茶・猫カフェ巡り（秘密）",personality:"凛とした完璧主義者。期待に応えようと無理をしがち。甘いものと猫に弱い。",fav:"高級チョコと猫グッズ",dislike:"だらしない服装・約束を破る人",gift:"choco",giftName:"高級チョコ",mail:"♞♜♞♜@example.jp",tel:"090-♞♜♞♜-♦♦♦♦",roots:"実は、藤原家は黒羽の旧家。那須神社の例大祭では、今も巫女の舞を奉納する役目を受け継いでいる。凛とした佇まいは、その家系に流れる気品ゆえ",secret:"実は、猫カフェの常連で、店員さんに『りんちゃん』と呼ばれている"},
   desc:"生徒会長。成績優秀、ピアノも弾ける才女。凛としているが、実は甘いものと猫に弱い一面がある。",
   lines:[
    {q:"黒羽城址公園の大関和の記念碑、見たことある？町の歴史の話になると、つい長くなるの",a:"今度ゆっくり聞かせて",b:"歴史は苦手で…",ra:6,rb:-2,ta:"りん「ふふ、いいわ。…じゃあ今度、記念碑の前で。黒羽の町の話、してあげる」",tb:"りん「そう…。残念ね、あの碑の話は面白いのに」"},
