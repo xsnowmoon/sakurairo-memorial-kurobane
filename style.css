@@ -334,3 +334,9 @@ body.kb-on .stage .bgimg.trans-fog{animation:transFog 2.5s ease both}
 .badge-dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid #fff;pointer-events:none}
 .credit a{color:inherit;text-underline-offset:3px}
 .load-box .sub a{color:inherit;text-underline-offset:3px}
+
+/* ===== 2.80 花火大会の打ち上げ花火演出 ===== */
+.fw-overlay{position:fixed;inset:0;z-index:90;background:#050914;overflow:hidden}
+.fw-overlay canvas{position:absolute;inset:0;display:block;touch-action:none}
+.fw-back{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;border:1px solid #44588a;background:rgba(20,30,58,.88);color:#dfe8ff;border-radius:999px;padding:12px 34px;font-size:16px;font-weight:900;white-space:nowrap;cursor:pointer;font-family:inherit}
+.fw-back:active{transform:translateX(-50%) scale(.96)}

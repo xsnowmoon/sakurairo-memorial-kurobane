@@ -28,7 +28,7 @@
 </script>
 <script>
 /* 2.63 自動バージョンチェック：開く時にサーバーの version.txt と比べ、新しければ ?r= で読み直す */
-(function(){var MY="202612050279";try{
+(function(){var MY="202612050280";try{
  if(location.protocol==="file:")return;
  fetch("version.txt",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
   var sv=(t||"").trim();
@@ -63,7 +63,7 @@
 <title>桜色メモリアル 〜ときめき学園物語〜</title>
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?b=202612050279">
+<link rel="stylesheet" href="style.css?b=202612050280">
 
 </head>
 <body>
@@ -83,7 +83,7 @@
       <button class="btn" id="btn-pilgrim">⛩ 聖地巡礼（観光案内）</button>
       <button class="btn" id="btn-to-title2">トップページへ進む</button>
     </div>
-    <p class="sub" style="margin-top:16px"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.2.79</p>
+    <p class="sub" style="margin-top:16px"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.2.80</p>
   </div>
 </main>
 
@@ -128,7 +128,7 @@
       <span id="vol-label" style="min-width:46px;text-align:right;font-size:14px">50%</span>
     </div>
     <div style="text-align:center;margin-top:10px;font-size:14px">🎵 主題歌は <a href="https://youtu.be/_cBvtVPp7q0" target="_blank" rel="noopener" style="color:var(--pink-d);font-weight:900">YouTube</a> でも公開中</div>
-    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.2.79</div>
+    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261205.2.80</div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" id="btn-qr" style="min-height:44px">📱 お友達紹介QR</button><button type="button" class="btn" id="btn-cm" style="min-height:44px">🎬 おまけ動画</button><button type="button" class="btn" id="btn-about-open" style="min-height:44px">ℹ️ 作品情報</button></div>
   </div>
   <div class="card hidden" id="howto-card" style="margin-top:14px">
@@ -137,7 +137,7 @@
     <div class="hw-sec"><button type="button" class="hw-head"><span>🌸 はじめに（ゲームの流れ）</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>1ターンは1週間。高校入学の4月から、3年後の卒業まで、全<span data-cnt="weeks">144</span>週間（3年間）を過ごします。</li><li>毎週コマンドを1つ選ぶと、パラメータが上がり、ヒロインと出会うことがあります。会話の選択肢で好感度が変わります。</li><li>週の終わり（金曜日）には「週末の予定」を選べます。出かける・家で休む・勉強する・バイトする、の4択で、週末の過ごし方で少しだけ変化があります（長期休暇の週と寝込んでいる週は出ません）。</li><li>絵はコマンドを押すたびに切り替わります。全員<span data-cnt="heroImgEach">15</span>枚ずつ・合計<span data-cnt="heroImgTotal">60</span>枚（通常・笑顔・照れ・私服・浴衣・行事・体操着・部活／夏服・冬服・スキー・看病・プラネタリウム・海辺の夏服・卒業式・桜の下）があり、場面に合った絵が出ます。水泳・海の場面は、水着の代わりに体操着・夏服・海辺の夏服で表現しています。画面右上の「📷」表示で今の絵が分かります。</li><li>卒業式の最後は、校舎の屋上へ。「卒業式の日、屋上で告白すると恋が実る」という学園の神話――誰を待つかは、あなたの3年間しだいです。</li><li>セリフ枠にはヒロインの言葉のほか、プレイヤーの言葉と【システム】メッセージも表示されます。システム通知（プロフィール開放・好感度の急上昇／低下・体力低下の警告など）は、セリフ枠の中に最新のものが1件だけ表示されます。タップすると消えます。</li></ul></div></div>
     <div class="hw-sec"><button type="button" class="hw-head"><span>🎮 コマンドとパラメータ</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>パラメータは右側パネルに常時表示：基本10種（体力・学力・運動・魅力・気品・芸術・感受性・社交性・モラル・ストレス）＋系統別評価5種（学業／運動／文化／社交／生活、S〜Dランク付き）＋細かなスキル6種（礼儀作法・文学・音楽・料理・掃除洗濯・気だて）の全21項目。コマンド<span data-cnt="commands">14</span>種で細かく育ちます。</li><li>ストレスが100になると倒れて1週間休みます。休養も大事です。</li><li>体力やストレスを放置すると病気で寝込みます。寝込んだら「休養する」で回復。好感度・信頼度の高いヒロインが見舞いに来てくれます（低ければ誰も来ません…）。</li></ul></div></div>
     <div class="hw-sec"><button type="button" class="hw-head"><span>💕 ヒロイン・恋愛</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>各ヒロインには<span data-cnt="chaptersEach">8</span>章立ての「物語」があります。好感度が上がると、出会い→秘密や悩み→本音、と物語が進みます（右パネルの📖表示）。</li><li>ヒロインのプロフィール（誕生日・好きな物・喜ぶプレゼント等）は好感度パネルの「📋 プロフィール」から見られます。好物をプレゼントすると好感度が大きく上がります。</li><li>他の子と仲良くしたり放置すると「傷心度💔」が上がります。傷心度が高いと恋愛エンディングに届きません。会いに行ってケアしましょう。</li><li>長い間ほったらかしにしたヒロインは好感度が少しずつ下がります（💣注意）。</li><li>関係値は4つに分かれました：好感度（好き）・信頼度（本音を話せるか）・親密度（一緒に過ごした時間）・嫉妬度（他の子と仲良くすると上がる）。好感度が高くても信頼度が低いと、卒業の告白は実りません。</li><li>プロフィールは好感度で5段階に開放（Lv1 基本情報→Lv2 性格や好み・関係値→Lv3 メールアドレス→Lv4 電話番号→Lv5 秘密の一面）。開放された時はセリフ枠に通知が出ます。</li><li>ヒロインが主人公を呼ぶ呼び方は好感度で変わります。最初は「苗字くん」、好感度40以上で「名前くん」、80以上であだ名で呼んでくれるようになります（右パネルに今の呼び方を表示）。変わった時はセリフ枠の通知でもお知らせします。</li><li>保健室の先生には秘密があるらしい…？運動で怪我をしたら保健室へ。「休養する」で保健室を訪ねることもできます。街で見かける金髪の女性にも注目です。</li></ul></div></div>
-    <div class="hw-sec"><button type="button" class="hw-head"><span>🎁 デート・プレゼント・連絡</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>好感度が上がると「デートに誘う」が成功しやすくなります。相手の好きな場所を選ぶのがコツです。デート先は<span data-cnt="places">15</span>か所（プラネタリウム・水族館・ふれあいの丘天文館の星空観望、海・プール・那珂川は夏のみ。好感度と親密度が上がるとお部屋デートも）。舞台は栃木県大田原市・黒羽の町。黒羽城址公園、黒羽図書館、黒羽芭蕉の館など、町の名所も登場します。8月には大イベント「芭蕉の里くろばね夏まつり・市民花火大会」も。何もない週でも、黒羽の町では小さな出来事が起こります。松尾芭蕉の句碑<span data-cnt="kuhi">10</span>か所を巡る「句碑めぐり」と、名所<span data-cnt="spots">21</span>か所の制覇を目指す「黒羽めぐり」実績もあります。</li><li>連絡先が開いたら「電話・メール」コマンドで連絡できます。過去の出来事を彼女が覚えていて、会話に出てくることもあります。</li><li>好感度60・親密度35以上で、デート先に「お部屋デート」が追加されます（専用の部屋の絵あり）。家の中でのイベントです。</li><li>デートの誘いやイベントの成否は、能力値＋好感度＋信頼度などから計算した成功率と乱数で決まります。数値を上げても必ず成功にはなりません。</li><li>所持金の仕組みが入りました。デートにはお金がかかり、カフェのバイトで稼げます。</li></ul></div></div>
+    <div class="hw-sec"><button type="button" class="hw-head"><span>🎁 デート・プレゼント・連絡</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>好感度が上がると「デートに誘う」が成功しやすくなります。相手の好きな場所を選ぶのがコツです。デート先は<span data-cnt="places">15</span>か所（プラネタリウム・水族館・ふれあいの丘天文館の星空観望、海・プール・那珂川は夏のみ。好感度と親密度が上がるとお部屋デートも）。舞台は栃木県大田原市・黒羽の町。黒羽城址公園、黒羽図書館、黒羽芭蕉の館など、町の名所も登場します。8月には大イベント「芭蕉の里くろばね夏まつり・市民花火大会」も。花火大会のフィナーレでは打ち上げ花火の演出が流れます（画面をタップすると、その高さにもう1発上がります。「もどる」で帰ります）。何もない週でも、黒羽の町では小さな出来事が起こります。松尾芭蕉の句碑<span data-cnt="kuhi">10</span>か所を巡る「句碑めぐり」と、名所<span data-cnt="spots">21</span>か所の制覇を目指す「黒羽めぐり」実績もあります。</li><li>連絡先が開いたら「電話・メール」コマンドで連絡できます。過去の出来事を彼女が覚えていて、会話に出てくることもあります。</li><li>好感度60・親密度35以上で、デート先に「お部屋デート」が追加されます（専用の部屋の絵あり）。家の中でのイベントです。</li><li>デートの誘いやイベントの成否は、能力値＋好感度＋信頼度などから計算した成功率と乱数で決まります。数値を上げても必ず成功にはなりません。</li><li>所持金の仕組みが入りました。デートにはお金がかかり、カフェのバイトで稼げます。</li></ul></div></div>
     <div class="hw-sec"><button type="button" class="hw-head"><span>🗺️ 黒羽の探索・イベント</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>年間行事が目白押し（全<span data-cnt="events">46</span>種）：夕日の下校、屋上の伝説、伝説の桜の下、体育祭、弁論大会、球技大会、梅雨の図書室、水泳大会、七夕、期末テスト（赤点だと補習！）、海、夏祭り、プラネタリウム、水族館の夜、看病、線香花火、文化祭準備、文化祭（後夜祭のフォークダンス付き）、ハロウィン、修学旅行、音楽室コンサート、紅葉の放課後、スキー、雪の日の図書室、マラソン大会、初詣、クリスマス、冬のイルミネーション、合格お守り、誕生日、チョコ作りの試食係、節分、バレンタイン、寄せ書き、ホワイトデー、卒業前日の屋上の誘い、二人三脚の練習、期末前の勉強会、夏休みの計画、夏休みの夜の電話、文化祭の買い出しと片付け、修学旅行の準備、そして卒業式。各行事は場面が細かくなり、翌週には「余韻」のひとこまも入るので、物語は少しずつ進みます。</li><li>新ストーリー「黒羽に眠る風」：黒羽の競走馬観世音を訪ねる物語。伝説の名馬ライスシャワーの話を、ゆきが語ります（曲は「黒羽に眠る風（ライスシャワーの詩）」）。地域イベントとして、年に一度まで発生します。</li><li>新イベント追加：相合傘（好感度で4段階に分岐：断られる／普通／肩が触れて照れる／相手から手をつないでくる）、雨宿り、迷子の子供を助ける、勘違い・誤解、ケンカ・仲直り、秘密を知ってしまう、補習、ライバル（転校生）登場、進路・将来の夢、努力が認められる、やきもち、お金が足りずデートを断念、など。イベントは「月→好感度→能力値」の入れ子条件で発生します。</li></ul></div></div>
     <div class="hw-sec"><button type="button" class="hw-head"><span>🎵 音・BGMと音量</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>BGMは場面ごとに切り替わります。プロローグ（校歌）・ライスシャワー・黒い白鳥など一部の場面では、設定なしでもSnow Moonの歌が流れます。標準では「🎵 推奨BGM（標準）」が有効で、季節・行事・デートなど全場面に歌が割り当てられます。通信が重い時は、タイトル画面の「🎹 シンセBGM（軽量）」ボタンでMP3を読み込まない軽量モードに切り替えられます（通常シーンはビープ音のメロディになります）。音量は本編画面の「⚙️ 設定」ボタンからバーで調整できます（無音〜最大）。最初のタップで鳴り始めます。</li><li>回想アルバムの「🎵 BGMコレクション」では、Snow Moonの楽曲ライブラリ全41曲を最初から試聴できます（SNSで公開済みの曲です）。</li><li>文字の大きさは、本編画面の「⚙️ 設定」ボタンからスライダーで調整できます（小さめ80%〜大きめ140%）。読み上げ・動き・タイプモードの切り替えも、同じ設定パネルにまとめてあります。設定はこの端末に保存されます。</li></ul></div></div>
     <div class="hw-sec"><button type="button" class="hw-head"><span>💾 ロード・セーブ</span><span class="hw-arrow">▼ 開く</span></button><div class="hw-body hidden"><ul class="howto-list"><li>セーブは3スロット＋ファイル書き出し。スロットはこの端末のブラウザに自動保存されるので、別の日でもそのまま続きから遊べます。別の端末へ移す時はファイル書き出しを使ってください。</li><li>起動の流れ：Now Loading（読み込み進捗％表示）→「🎬 オープニングを見る／トップページへ進む」。オープニングでは主題歌に合わせて黒羽の風景スライドショー（OP画像）が流れ、曲が終わると自動でトップページへ進みます。下のボタンからいつでもトップへ進めます。</li><li>プログラムはファイル分割構成になりました（index.html／style.css／engine.js／story.js／data.js）。必ず一式そろえて、同じフォルダで使ってください。</li></ul></div></div>
@@ -735,10 +735,15 @@
   </div>
 </div>
 
+<div id="fireworks-overlay" class="fw-overlay hidden" aria-label="花火大会の演出">
+  <canvas id="fireworks-canvas"></canvas>
+  <button type="button" class="fw-back" id="fireworks-back">もどる</button>
+</div>
+
 <div class="toast" id="toast"></div>
-<script src="data.js?b=202612050279"></script>
-<script src="story.js?b=202612050279"></script>
-<script src="engine.js?b=202612050279"></script>
+<script src="data.js?b=202612050280"></script>
+<script src="story.js?b=202612050280"></script>
+<script src="engine.js?b=202612050280"></script>
 <script>
 /* 2.47: 紹介文の数字はデータから自動表示（追加・変更しても書き換え不要にする） */
 (function(){

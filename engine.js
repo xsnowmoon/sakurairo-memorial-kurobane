@@ -1644,6 +1644,254 @@ function evCamp(done){S.flags.campDone=true;visitSpot("kagetsu");unlockMem("mem_
   {label:"「最終日、応援に行くよ」と伝える",effect:()=>{S.aff.akari=clamp(S.aff.akari+5);addRel("akari",{close:6})}}]},
  {hero:"akari",who:"星野 あかり",variant:"smile",text:"へへ、ありがとう。…合宿終わったらさ、那珂川に鮎食べに行こうよ。約束ね！"}],
  ()=>{S.lastMeet.akari=S.turn;pushHistory("akari","camp","ホテル花月の合宿");addLog("ホテル花月で合宿中のあかりに会った");show("screen-game");render();done()},"🏨 ホテル花月の合宿")}
+/* ================= 2.80 花火大会の打ち上げ花火演出 =================
+   単独版「打ち上げ花火」(hanabi Ver.20261206.1.2) からの移植。
+   地平線の中央から垂直に打ち上げ、牡丹・菊・柳・千輪・リングが開く。
+   残像表現と光の加算合成も単独版と同じ。
+   ゲーム側のBGM・効果音と競合しないよう、こちらは無音（音は出さない）。
+   「もどる」を押すまで自動で上がり続け、タップでその高さに1発追加できる。
+   終了時はアニメーションループ・タイマー・粒をすべて片付ける。 */
+const FireworksShow=(()=>{
+let cv=null,cx=null,W=0,H=0,DPR=1,bg=null;
+let rockets=[],sparks=[];
+const MAX_SPARKS=2600; /* 重くならない上限（単独版と同じ） */
+let running=false,rafId=0,autoTimer=0,subTimer=0,initTimers=[],doneCb=null,last=0;
+function el(id){return document.getElementById(id)}
+/* 星空と地面（静止画レイヤー） */
+function drawGround(){
+  bg=document.createElement("canvas");
+  bg.width=W*DPR;bg.height=H*DPR;
+  const b=bg.getContext("2d");
+  b.setTransform(DPR,0,0,DPR,0,0);
+  const g=b.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#04060f");g.addColorStop(.55,"#0a1230");g.addColorStop(1,"#16224d");
+  b.fillStyle=g;b.fillRect(0,0,W,H);
+  for(let i=0;i<130;i++){
+    const x=Math.random()*W,y=Math.random()*H*.62,r=Math.random()*1.2+.3;
+    b.globalAlpha=Math.random()*.55+.15;
+    b.fillStyle="#dfe8ff";
+    b.beginPath();b.arc(x,y,r,0,6.2832);b.fill();
+  }
+  b.globalAlpha=1;
+  b.fillStyle="#f4f1de";
+  b.beginPath();b.arc(W-64,62,21,0,6.2832);b.fill();
+  b.fillStyle="#0a1230";
+  b.beginPath();b.arc(W-74,54,18,0,6.2832);b.fill();
+  b.fillStyle="#060a18";
+  b.beginPath();
+  b.moveTo(0,H);
+  b.lineTo(0,H-56);
+  b.quadraticCurveTo(W*.25,H-108,W*.52,H-62);
+  b.quadraticCurveTo(W*.78,H-30,W,H-74);
+  b.lineTo(W,H);b.closePath();b.fill();
+  b.fillStyle="rgba(255,196,86,.85)";
+  const homes=Math.floor(W/130);
+  for(let j=0;j<homes;j++){
+    const hx=26+j*130+Math.random()*40,hy=H-20-Math.random()*12;
+    b.fillRect(hx,hy,5,4);b.fillRect(hx+11,hy-3,4,3);
+  }
+}
+function resize(){
+  if(!cv)return;
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=W*DPR;cv.height=H*DPR;
+  cv.style.width=W+"px";cv.style.height=H+"px";
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  drawGround();
+}
+/* 花火の粒 */
+function Spark(x,y,vx,vy,hue,opt){
+  this.x=x;this.y=y;this.px=x;this.py=y;
+  this.vx=vx;this.vy=vy;
+  this.hue=hue;
+  this.life=1;
+  this.decay=opt.decay;
+  this.grav=opt.grav;
+  this.drag=opt.drag;
+  this.size=opt.size;
+  this.trail=opt.trail;
+  this.flicker=opt.flicker;
+  this.sat=opt.sat||100;
+  this.light=opt.light||62;
+}
+Spark.prototype.step=function(){
+  this.px=this.x;this.py=this.y;
+  this.vx*=this.drag;this.vy=this.vy*this.drag+this.grav;
+  this.x+=this.vx;this.y+=this.vy;
+  this.life-=this.decay;
+  return this.life>0;
+};
+Spark.prototype.draw=function(){
+  let a=Math.max(this.life,0);
+  if(this.flicker&&Math.random()<.35)a*=.25;
+  cx.strokeStyle="hsla("+this.hue+","+this.sat+"%,"+this.light+"%,"+a+")";
+  cx.lineWidth=this.size*a+.4;
+  cx.beginPath();
+  if(this.trail){cx.moveTo(this.px,this.py);cx.lineTo(this.x,this.y)}
+  else{cx.moveTo(this.x-this.vx*.6,this.y-this.vy*.6);cx.lineTo(this.x,this.y)}
+  cx.stroke();
+};
+/* 玉（打ち上げ）：発射位置は地平線の中央で固定、まっすぐ上に昇る */
+function Rocket(ty,type,hue){
+  this.x=W/2;
+  this.y=H-8;
+  this.ty=ty;
+  this.type=type;this.hue=hue;
+  const dy=this.y-ty;
+  this.T=Math.max(34,Math.min(62,Math.round(dy/13)));
+  this.t=0;
+  this.vx=0;
+  this.vy=-dy/this.T-0.03*this.T;
+  this.trailT=0;
+}
+Rocket.prototype.step=function(){
+  this.t++;
+  this.x+=this.vx;this.y+=this.vy;
+  this.vy+=.06;
+  this.trailT++;
+  if(this.trailT%2===0&&sparks.length<MAX_SPARKS){
+    sparks.push(new Spark(this.x,this.y,(Math.random()-.5)*.8,Math.random()*1.2,
+      42,{decay:.03+Math.random()*.03,grav:.02,drag:.99,size:1.1,trail:false,light:58}));
+  }
+  const reached=(this.t>=this.T)||(this.y<=this.ty&&this.vy>-2);
+  if(reached){burst(this);return false}
+  cx.strokeStyle="hsla(44,95%,72%,.9)";
+  cx.lineWidth=2;
+  cx.beginPath();cx.moveTo(this.x-this.vx*1.6,this.y-this.vy*1.6);
+  cx.lineTo(this.x,this.y);cx.stroke();
+  return true;
+};
+/* 開く（玉の種類ごと） */
+const FW_TYPES=["peony","chrys","willow","ring","senrin"];
+function burst(r){
+  const x=r.x,y=r.y,hue=r.hue;
+  let i,n,ang,spd;
+  if(r.type==="willow"){
+    n=130;
+    for(i=0;i<n;i++){
+      ang=Math.random()*6.2832;spd=Math.pow(Math.random(),.5)*6.4+1;
+      sparks.push(new Spark(x,y,Math.cos(ang)*spd,Math.sin(ang)*spd-1,43,
+        {decay:.0038+Math.random()*.002,grav:.055,drag:.985,size:1.6,trail:true,light:66}));
+    }
+  }else if(r.type==="chrys"){
+    n=170;
+    for(i=0;i<n;i++){
+      ang=Math.random()*6.2832;spd=Math.pow(Math.random(),.35)*9.6+1.4;
+      sparks.push(new Spark(x,y,Math.cos(ang)*spd,Math.sin(ang)*spd,hue,
+        {decay:.008+Math.random()*.005,grav:.03,drag:.985,size:1.7,trail:true}));
+    }
+    for(i=0;i<60;i++){
+      ang=Math.random()*6.2832;spd=Math.random()*3.6;
+      sparks.push(new Spark(x,y,Math.cos(ang)*spd,Math.sin(ang)*spd,(hue+40)%360,
+        {decay:.012,grav:.02,drag:.98,size:1.5,trail:false,flicker:true}));
+    }
+  }else if(r.type==="ring"){
+    n=90;
+    for(i=0;i<n;i++){
+      ang=(i/n)*6.2832;spd=6.6;
+      sparks.push(new Spark(x,y,Math.cos(ang)*spd,Math.sin(ang)*spd,hue,
+        {decay:.009,grav:.028,drag:.988,size:1.8,trail:true}));
+    }
+  }else if(r.type==="senrin"){
+    n=26;
+    for(i=0;i<n;i++){
+      ang=Math.random()*6.2832;spd=Math.random()*5.6+1.6;
+      const mx=x+Math.cos(ang)*spd*7,my=y+Math.sin(ang)*spd*7;
+      const h2=Math.floor(Math.random()*360);
+      for(let k=0;k<12;k++){
+        const a2=Math.random()*6.2832,s2=Math.random()*2.2+.4;
+        sparks.push(new Spark(mx,my,Math.cos(a2)*s2,Math.sin(a2)*s2,h2,
+          {decay:.014+Math.random()*.008,grav:.03,drag:.98,size:1.3,trail:false}));
+      }
+    }
+  }else{
+    n=190;
+    for(i=0;i<n;i++){
+      ang=Math.random()*6.2832;spd=Math.pow(Math.random(),.32)*10.6+1.2;
+      sparks.push(new Spark(x,y,Math.cos(ang)*spd,Math.sin(ang)*spd,hue,
+        {decay:.0085+Math.random()*.005,grav:.032,drag:.984,size:1.9,trail:false}));
+    }
+  }
+  if(sparks.length>MAX_SPARKS)sparks.splice(0,sparks.length-MAX_SPARKS);
+}
+function launch(ty,type,hue){
+  if(!running)return;
+  if(rockets.length>14)return;
+  if(ty===undefined)ty=H*(.10+Math.random()*.28);
+  if(!type)type=FW_TYPES[Math.floor(Math.random()*FW_TYPES.length)];
+  if(hue===undefined)hue=Math.floor(Math.random()*360);
+  rockets.push(new Rocket(ty,type,hue));
+}
+function frame(t){
+  if(!running)return;
+  rafId=requestAnimationFrame(frame);
+  if(t-last<15)return;
+  last=t;
+  cx.globalCompositeOperation="source-over";
+  cx.drawImage(bg,0,0,W,H);
+  cx.fillStyle="rgba(4,6,15,.30)";
+  cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation="lighter";
+  rockets=rockets.filter(r=>r.step());
+  sparks=sparks.filter(s=>{const ok=s.step();if(ok)s.draw();return ok});
+  cx.globalCompositeOperation="source-over";
+}
+function autoLoop(){
+  if(!running)return;
+  launch();
+  if(Math.random()<.3)subTimer=setTimeout(()=>{if(running)launch()},260);
+  autoTimer=setTimeout(autoLoop,700+Math.random()*1300);
+}
+function onTap(e){
+  if(!running)return;
+  /* タップした高さに1発追加（地面や最上部に寄りすぎないよう範囲だけ丸める） */
+  const y=Math.max(H*.08,Math.min(H*.72,e.clientY));
+  launch(y);
+}
+function start(cb){
+  if(running){if(cb)doneCb=cb;return}
+  const ov=el("fireworks-overlay");
+  cv=el("fireworks-canvas");
+  if(!ov||!cv){if(cb)cb();return}
+  cx=cv.getContext?cv.getContext("2d"):null;
+  if(!cx){if(cb)cb();return}
+  doneCb=cb||null;
+  rockets=[];sparks=[];last=0;
+  running=true;
+  ov.classList.remove("hidden");
+  resize();
+  window.addEventListener("resize",resize);
+  cv.addEventListener("pointerdown",onTap);
+  rafId=requestAnimationFrame(frame);
+  initTimers=[setTimeout(()=>launch(undefined,"chrys"),450),
+              setTimeout(()=>launch(undefined,"peony"),1050),
+              setTimeout(()=>launch(undefined,"willow"),1650)];
+  autoLoop();
+}
+function stop(){
+  if(!running)return;
+  running=false;
+  cancelAnimationFrame(rafId);
+  clearTimeout(autoTimer);clearTimeout(subTimer);
+  initTimers.forEach(clearTimeout);initTimers=[];
+  rockets=[];sparks=[];
+  window.removeEventListener("resize",resize);
+  if(cv)cv.removeEventListener("pointerdown",onTap);
+  const ov=el("fireworks-overlay");
+  if(ov)ov.classList.add("hidden");
+  const cb=doneCb;doneCb=null;
+  if(cb)cb();
+}
+const backBtn=el("fireworks-back");
+if(backBtn)backBtn.addEventListener("click",e=>{e.stopPropagation();stop()});
+return {start:start,stop:stop};
+})();
+/* 花火演出の開始（万一演出を出せない環境でも、イベント完了処理だけは必ず進める） */
+function startFireworksShow(cb){
+  try{FireworksShow.start(cb)}
+  catch(e){if(cb)cb()}
+}
 function evFireworks(h,done){S.flags.fireworksDone=true;visitSpot("fireworks");unlockMem("mem_fireworks");unlockMem("mem_op07");
  playNovel([{sys:true,img:"assets/op07.webp",text:"8月。芭蕉の里くろばね夏まつりの夜。フィナーレは市民花火大会だ。"},
  {hero:h.id,who:"　",variant:"yukata",text:"浴衣姿の"+h.name+"と、那珂川の河原へ。人混みの中、はぐれないよう自然と距離が近づく。"},
@@ -1653,7 +1901,8 @@ function evFireworks(h,done){S.flags.fireworksDone=true;visitSpot("fireworks");u
   {label:"屋台で焼きそばと鮎の塩焼きを買う",effect:()=>{if(S.money>=600)S.money-=600;S.aff[h.id]=clamp(S.aff[h.id]+7);addRel(h.id,{close:6})}}]},
  {hero:h.id,who:"　",variant:"yukata",text:"――大輪の花火が、那珂川の水面にもう一つ咲いた。歓声と、火薬の匂いと、隣の笑顔。"},
  {hero:h.id,who:h.name,variant:"shy",text:"…ねえ、今の花火、見た？…ううん、なんでもない。…来年も、同じ場所で見たいな"}],
- ()=>{S.lastMeet[h.id]=S.turn;pushHistory(h.id,"fireworks","くろばね夏まつりの花火");addLog("芭蕉の里くろばね夏まつり・市民花火大会に"+h.short+"と行った");show("screen-game");render();done()},"🎆 くろばね夏まつり・市民花火大会")}
+ /* 2.80: 会話が終わったら打ち上げ花火の演出を挟み、「もどる」で戻ってから完了処理（週の進行）へ進む */
+ ()=>{startFireworksShow(()=>{S.lastMeet[h.id]=S.turn;pushHistory(h.id,"fireworks","くろばね夏まつりの花火");addLog("芭蕉の里くろばね夏まつり・市民花火大会に"+h.short+"と行った");show("screen-game");render();done()})},"🎆 くろばね夏まつり・市民花火大会")}
 function evRainShelter(h,done){S.flags.shelterDone=true;
  playNovel([{sys:true,text:"急な夕立。駅前の軒下で雨宿りすることになった。"},
  {hero:h.id,who:h.name,variant:"shy",text:"わあ…すごい雨。…しばらく止みそうにないね"},
