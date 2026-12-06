@@ -1456,8 +1456,10 @@ function pushHistory(hid,tag,label){if(!S.history)S.history={};if(!S.history[hid
 function lastHistoryLabel(hid){const hh=S.history&&S.history[hid];return hh&&hh.length?hh[0].label:null}
 function profStageOf(hid){if(!S||!S.met[hid])return 0;const a=S.aff[hid];return a>=85?5:a>=70?4:a>=50?3:a>=30?2:1}
 function checkProfileUnlocks(){if(!S)return;HEROINES.forEach(h=>{if(!S.met[h.id])return;const st=profStageOf(h.id);const prev=(S.profStage&&S.profStage[h.id])||0;if(st>prev){if(!S.profStage)S.profStage={};S.profStage[h.id]=st;if(prev>=1)sysNotify("📋 "+h.name+"さんのプロフィールで見られる項目が増えました！（開放度 Lv"+st+"）",1);if(st>=4)unlockAch("tel")}})}
-function sysNotify(msg,imp){if(!S)return;if(!S.notices)S.notices=[];if(S.notices[0]!==msg){S.notices.unshift(msg);S.notices=S.notices.slice(0,6)}if(imp)toast(msg);if($("sys-box"))renderSys()}
-function renderSys(){const box=$("sys-box");if(!box)return;if(!S||!S.notices||!S.notices.length){box.classList.add("hidden");return}box.classList.remove("hidden");$("sys-list").innerHTML=S.notices.map(n=>'<div class="sys-item">'+esc(n)+"</div>").join("")}
+let sysLineSeen=""; /* 2.79: タップで消した最新の通知（同じ通知は render で再表示しない） */
+function sysNotify(msg,imp){if(!S)return;if(!S.notices)S.notices=[];if(S.notices[0]!==msg){S.notices.unshift(msg);S.notices=S.notices.slice(0,6)}if(imp)toast(msg);renderSys()}
+function renderSys(){const el=$("sys-line");if(!el)return;const msg=(S&&S.notices&&S.notices[0])||"";if(!msg||msg===sysLineSeen){el.classList.add("hidden");return}el.textContent="🔔 "+msg;el.classList.remove("hidden")}
+if($("sys-line"))$("sys-line").addEventListener("click",ev=>{ev.stopPropagation();if(S&&S.notices&&S.notices[0])sysLineSeen=S.notices[0];renderSys()});
 function weeklyChecks(){
  if(!S)return;if(!S.prevAff)S.prevAff={};
  HEROINES.forEach(h=>{if(!S.met[h.id]){S.prevAff[h.id]=S.aff[h.id];return}

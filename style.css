@@ -71,6 +71,7 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 @keyframes imgswap{0%{opacity:.2}100%{opacity:.96}}
 @media (prefers-reduced-motion: reduce){.stage .bgimg.swap{animation:none}}
 .dialogue{position:relative;flex:none;background:var(--dialogue-bg);padding:12px 16px 12px;z-index:4;border-top:2px solid var(--sakura)}
+.sysline{margin-top:8px;background:#eaf2fa;border-left:4px solid #2f6fb2;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:700;color:#24507e;line-height:1.6;cursor:pointer}
 .dialogue .who{font-weight:900;color:var(--pink-d);font-size:calc(14px * var(--ts));margin-bottom:4px}
 .dialogue .text{font-size:calc(16.5px * var(--ts));line-height:1.75;min-height:56px;font-weight:500}
 .dialogue .next-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap}
@@ -92,7 +93,7 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .side-col>*{flex:1;min-width:0}
 .params-card{padding:14px}
 @media(max-width:920px){.game-grid{grid-template-columns:1fr 250px}}
-@media(max-width:700px){.game-grid{grid-template-columns:1fr;grid-template-areas:"stage" "note" "cmd" "status" "sys"}.stage-col{display:contents}#screen-game .stage{grid-area:stage}#screen-game .sysbox{grid-area:note}#screen-game .sys-under{grid-area:sys}#screen-game .cmd-grid{position:static}.side-col{flex-direction:column}} /* v2 fix: スマホではボタン類をコマンドと好感度の間へ（PC配置は不変） */
+@media(max-width:700px){.game-grid{grid-template-columns:1fr;grid-template-areas:"stage" "cmd" "status" "sys"}.stage-col{display:contents}#screen-game .stage{grid-area:stage}#screen-game .sys-under{grid-area:sys}#screen-game .cmd-grid{position:static}.side-col{flex-direction:column}} /* v2 fix: スマホではボタン類をコマンドと好感度の間へ（PC配置は不変） */
 .bar{height:12px;border-radius:99px;background:var(--pink-l);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--pink);transition:width .5s}
 .bar.blue i{background:#4a86c5}.bar.green i{background:var(--green)}.bar.gold i{background:var(--gold)}.bar.red i{background:var(--red)}.bar.purple i{background:#8b6cc9}.bar.teal i{background:#2a9d8f}.bar.brown i{background:#a9713f}
@@ -155,10 +156,6 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px;font-weight:700}
 .dialogue .who.sys{color:#2f6fb2}
 .dialogue .who.player{color:#2e7d4f}
-.sysbox{margin-top:12px;background:var(--card);border:1px solid var(--line);border-top:4px solid #2f6fb2;border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}
-.sysbox h4{margin:0 0 4px;font-size:13px;color:#2f6fb2;letter-spacing:.06em}
-.sysbox .sys-item{font-size:13px;font-weight:700;padding:5px 0;border-bottom:1px dashed var(--line);line-height:1.6}
-.sysbox .sys-item:last-child{border-bottom:none}
 .footer-note{text-align:center;font-size:12px;color:var(--muted);font-weight:700;margin-top:22px;line-height:1.8}
 /* ---------- admin / story no ---------- */
 .credit-link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
