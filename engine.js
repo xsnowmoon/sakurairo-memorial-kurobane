@@ -2000,7 +2000,7 @@ weeklyChecks();
 const prevTitle=S._lastEvent?String(S._lastEvent).replace(/^[^ぁ-んァ-ヶ一-龥Ａ-Ｚａ-ｚA-Za-z0-9]+/,""):null;S._lastEvent=null;
 S.turn++;render();
 const d=dateLabel(S.turn);
-setStage(null,"　",(prevTitle?("先週の「"+prevTitle+"」の余韻を胸に、"):"")+d.text+"・月曜日の朝。新しい1週間が始まった。今週は月曜と金曜、2回行動を選べる。","📅 "+d.text+"・月曜 "+d.season);
+setStage(null,"　",(prevTitle?("先週の「"+prevTitle+"」の余韻を胸に、"):"")+d.text+"・月曜日の朝。新しい1週間が始まった。","📅 "+d.text+"・月曜 "+d.season);
 }
 function judgeEnding(){
 const sorted=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>S.aff[b.id]-S.aff[a.id]);

@@ -89,7 +89,8 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .sys-under{grid-area:sys;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px} /* 2.82: セーブ等も選択肢と同じ枠ボタンで選択の下に */
 .sys-cmd{position:relative;background:#fdf3f7;min-height:48px}
 .stage-col{grid-area:stage;min-width:0}
-#screen-game .cmd-grid{grid-area:cmd;margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))} /* 2.82: 1列3つ */
+#screen-game .cmd-grid{grid-area:cmd;margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))} /* 2.82: 1列3つ（スマホ・タブレット） */
+@media(min-width:1000px){#screen-game .cmd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}} /* 2.83: PCは1列4つ */
 #screen-game .stage-imgwrap{aspect-ratio:auto;height:min(46vh,520px)} /* 2.82: 選択ボタンまで見渡せる高さに */
 .side-col{grid-area:status;display:flex;flex-direction:column;gap:12px;min-width:0}
 .side-col>*{flex:1;min-width:0}
