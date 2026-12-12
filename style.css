@@ -220,6 +220,13 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .doc-readme a{color:#c93a66}
 #screen-novel.prologue-mode .stage{max-width:80%;margin:0 auto}
 @media(max-width:700px){#screen-novel.prologue-mode .stage{max-width:100%}} /* v2 fix: スマホではプロローグ画像を画面幅いっぱいに */
+/* 2.84: PCではプロローグ／イベント画面を1画面に収める（画像枠だけ高さに合わせて縮み、セリフ枠と設定・タイトルへ戻るまで見える） */
+@media(min-width:1000px){
+#screen-novel:not(.hidden){display:flex;flex-direction:column;height:100vh;height:100dvh}
+#screen-novel>*{flex:none}
+#screen-novel .stage{flex:1 1 auto;min-height:0;width:100%;align-self:center}
+#screen-novel .stage-imgwrap{flex:1 1 auto;min-height:200px;aspect-ratio:auto}
+}
 .howto-list{line-height:1.95;font-weight:500;margin:0;padding-left:1.3em}
 .howto-list li{margin:7px 0}
 .doc-intro .card{margin-top:16px}
