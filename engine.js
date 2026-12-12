@@ -541,7 +541,7 @@ if(META.clears>0){const b=Math.min(META.clears,3);HEROINES.forEach(h=>{S.aff[h.i
 S.memories.forEach(id=>albumUnlocked.add(id));persistAlbum();chime();
 unlockMem("mem_op01");
 $("screen-novel").classList.add("prologue-mode");
-playNovel(prologueScenes(),()=>{stopMp3File();$("screen-novel").classList.remove("prologue-mode");startGame("新学期が始まった！コマンドを選んで1週間を過ごそう。")},"🌸 プロローグ");playMp3File("bgm/song02.mp3","opening");
+playNovel(prologueScenes(),()=>{stopMp3File();$("screen-novel").classList.remove("prologue-mode");startGame("新学期が始まった！月曜と金曜、週に2回コマンドを選んで過ごそう。")},"🌸 プロローグ");playMp3File("bgm/song02.mp3","opening");
 };
 $("btn-howto").onclick=()=>{beep(660,.08);const c=$("howto-card");c.classList.toggle("hidden");if(!c.classList.contains("hidden"))setTimeout(()=>c.scrollIntoView({behavior:"smooth",block:"start"}),40)};
 /* 2.61 あそびかたアコーディオン＋管理者メニュー入口 */
@@ -556,11 +556,14 @@ document.querySelectorAll(".doc-jump").forEach(b=>b.addEventListener("click",e=>
 
 /* ================= GAME RENDER ================= */
 let gameBusy=false;
+/* 2.82: 週2回選択（月曜・金曜）。S.flags.phase 0=月曜 1=金曜。旧セーブは未設定=月曜扱いで互換 */
+function phaseOf(){return (S&&S.flags&&S.flags.phase===1)?1:0}
+function phaseLabel(){return phaseOf()===1?"金曜":"月曜"}
 function render(){
 if(!S)return;
 const d=dateLabel(S.turn);
 const __pg=$("page-no-badge");if(__pg&&$("screen-novel").classList.contains("hidden")){__pg.textContent="第"+S.turn+"週／全"+TOTAL_TURNS+"週 ・ "+d.text;__pg.classList.remove("hidden")}
-$("date-chip").innerHTML=d.text+' <span class="season">'+d.season+"</span>　卒業まであと"+(TOTAL_TURNS+1-S.turn)+"週";
+$("date-chip").innerHTML=d.text+"・"+phaseLabel()+' <span class="season">'+d.season+"</span>　卒業まであと"+(TOTAL_TURNS+1-S.turn)+"週";
 $("player-name-label").textContent=pName();
 if(!S.skills)S.skills={reigi:22,bungaku:20,ongaku:18,ryouri:15,souji:20,kidate:30};
 const prow=(name,v,cls,rank)=>'<div class="prow'+(rank?" eval":"")+'"><span class="pn">'+name+'</span><span class="pv">'+v+(rank?' <span class="rank">'+rank+'</span>':"")+'</span><span class="bar '+(cls||"")+'"><i style="width:'+v+'%"></i></span></div>';
@@ -576,7 +579,8 @@ const hurt=(S.hurt&&S.hurt[h.id])||0;const storyN=(S.story&&S.story[h.id])||0;
 return '<div class="heart-row"><img src="'+h.img+'" alt="'+h.name+'"><div><div class="nm">'+h.name+'</div><div class="st">'+h.role+"<br>"+affState(S.aff[h.id])+"<br>💬 呼び方：「"+pCall(h.id)+"」"+(storyN>0?"<br>📖 物語 第"+storyN+"章まで":"")+"<br>信頼 "+relOf(h.id).trust+"／親密 "+relOf(h.id).close+(relOf(h.id).jealous>=25?"／💢嫉妬 "+relOf(h.id).jealous:"")+"<br>📋 プロフィール開放 Lv"+profStageOf(h.id)+"/5"+'<br><button class="btn small" data-profile="'+h.id+'" style="min-height:32px;padding:3px 10px;font-size:11px;margin-top:3px">📋 プロフィール</button></div></div><div class="hearts">'+hearts(S.aff[h.id])+(bomb?'<span class="bomb">💣 さみしがっている…</span>':"")+(hurt>=30?'<span class="bomb">💔 傷心度 '+hurt+"</span>":"")+"</div></div>"}).join("");
 document.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>openProfile(b.dataset.profile));
 $("log-box").innerHTML=S.logs.length?S.logs.map(l=>"<div>"+esc(l)+"</div>").join(""):"<div>まだ何もない。</div>";
-$("cmd-grid").innerHTML=COMMANDS.map(c=>'<button class="cmd'+(c.id==="date"?" date":"")+'" data-cmd="'+c.id+'"><span class="ic">'+c.icon+'</span>'+c.name+'<span class="fx">'+c.fx+'</span></button>').join("");
+const CMD_SHORT={study:"勉強",sport:"運動",style:"身だしなみ",art:"芸術",manner:"礼儀",cooking:"料理",clean:"掃除",friend:"友達",volunteer:"ボランティア",work:"バイト",rest:"休養",date:"デート",gift:"プレゼント",contact:"電話"}; /* 2.82: ボタンはアイコン＋短い名前だけ */
+$("cmd-grid").innerHTML=COMMANDS.map(c=>'<button class="cmd'+(c.id==="date"?" date":"")+'" data-cmd="'+c.id+'" title="'+c.name+"（"+c.fx+'）"><span class="ic">'+c.icon+'</span>'+(CMD_SHORT[c.id]||c.name)+"</button>").join("");
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>doCommand(b.dataset.cmd));
 checkAddrUnlocks();
 renderSys();
@@ -667,7 +671,7 @@ b.onclick=()=>{ch.classList.add("hidden");runGift(h,g)};ch.appendChild(b)});
 }
 function runGift(h,g){
 const fav=h.profile.gift===g.id;
-const delta=fav?12:(g.id==="flower"||g.id==="book")?6:3;
+const delta=fav?6:(g.id==="flower"||g.id==="book")?3:2; /* 2.82: 週2回選択に合わせ好感度上昇を約半分に */
 S.aff[h.id]=clamp(S.aff[h.id]+delta);S.lastMeet[h.id]=S.turn;addHurt(h.id,-15);rippleHurt(h.id,4);addRel(h.id,{trust:fav?4:2,close:fav?6:3});pushHistory(h.id,"gift",g.name+"のプレゼント");checkProfileUnlocks();
 addLog(h.short+"に"+g.name+"をプレゼント（好感度+"+delta+"）");if(fav)chime();else beep(600,.1);
 playNovel([
@@ -680,7 +684,7 @@ playNovel([
 /* ================= COMMANDS ================= */
 function applyFx(fxd){
 const msgs=[];
-for(const k in fxd){const d=rnd(fxd[k][0],fxd[k][1]);let bonus=0;
+for(const k in fxd){const raw=rnd(fxd[k][0],fxd[k][1]);const d=Math.sign(raw)*Math.ceil(Math.abs(raw)/2);let bonus=0; /* 2.82: 週2回選択のため1回の増減は約半分（週合計は従来並み） */
 if(S.birthBonus===k&&d>0)bonus=1;
 const isSkill=!!SKILL_DEFS.find(s=>s.key===k);
 const bag=isSkill?S.skills:S.stats;
@@ -737,10 +741,10 @@ if(id==="contact"){openContact();return}
 const cmd=COMMANDS.find(c=>c.id===id);gameBusy=true;beep(600,.08);
 const msgs=applyFx(cmd.fxd);
 if(id==="sport"&&typeof nurseTryInjury==="function"&&nurseTryInjury(()=>{gameBusy=false;nextTurn()}))return;
-if(id==="work"){const pay=rnd(1500,2500);S.money+=pay;msgs.push("バイト代 +"+pay+"円")}
+if(id==="work"){const pay=rnd(750,1250); /* 2.82: 週2回選択に合わせバイト代は約半分 */S.money+=pay;msgs.push("バイト代 +"+pay+"円")}
 addLog(cmd.name+"（"+(msgs.join("、")||"変化なし")+"）");
 /* bomb decay + hurt drift */
-HEROINES.forEach(h=>{if(S.met[h.id]&&S.turn-S.lastMeet[h.id]>=9&&S.aff[h.id]>8){S.aff[h.id]=clamp(S.aff[h.id]-2);addHurt(h.id,3)}else addHurt(h.id,-1)});
+if(phaseOf()===1)HEROINES.forEach(h=>{if(S.met[h.id]&&S.turn-S.lastMeet[h.id]>=9&&S.aff[h.id]>8){S.aff[h.id]=clamp(S.aff[h.id]-2);addHurt(h.id,3)}else addHurt(h.id,-1)}); /* 2.82: 放置ペナルティは週1回（金曜）だけ */
 if(S.stats.tairyoku<=18&&!S.sick)sysNotify("⚠ プレイヤーの体力が落ちています…放置すると病気で寝込んでしまいます",1);
 /* sickness: stress max or stamina depleted */
 if(!S.sick&&(S.stats.stress>=100||(S.stats.tairyoku<=6&&S.stats.stress>=60))){S.sick=true;S.stats.stress=clamp(S.stats.stress-25);
@@ -757,11 +761,11 @@ if(dateLabel(S.turn).month===8&&!S.flags.fireworksDone&&HEROINES.some(h=>S.met[h
 const ev=scheduledEvent();
 if(ev){__adminNextNo="EV-"+String(turnInYear(S.turn)).padStart(2,"0");render();ev(()=>{bonusEvent(id,()=>{gameBusy=false;nextTurn()})});return}
 const roll=Math.random();
-if(roll<0.20&&hokkoriEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-if(roll<0.44&&extraEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-if(roll<0.50&&secretEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-
-if(roll<0.72){encounter(id,()=>{gameBusy=false;nextTurn()});render();return}
+/* 2.82: 週2回選択のためランダムイベント確率は1回あたり約半分（週合計は従来並み、月曜・金曜に分散） */
+if(roll<0.10&&hokkoriEvent(()=>{gameBusy=false;nextTurn()})){render();return}
+if(roll<0.22&&extraEvent(()=>{gameBusy=false;nextTurn()})){render();return}
+if(roll<0.25&&secretEvent(()=>{gameBusy=false;nextTurn()})){render();return}
+if(roll<0.47){encounter(id,()=>{gameBusy=false;nextTurn()});render();return}
 if(id==="study"||id==="sport"||id==="rest"||id==="work"){soloCommandResult(id,msgs,()=>{gameBusy=false;nextTurn()});render();return} /* 2.60: 専用イラストの一人場面 */
 const leadTxt=cmd.name+"。"+(msgs.length?msgs.join("、")+"。":"")+"その週、黒羽の町で小さな出来事があった。";
 if(S.kuhi&&S.kuhi.length<10&&Math.random()<0.5){kuhiEvent(()=>{gameBusy=false;nextTurn()},leadTxt)}else{localEvent(()=>{gameBusy=false;nextTurn()},leadTxt)}render();return;
@@ -778,7 +782,7 @@ setStage(hid,h.name,(intro?intro+"\n":"")+h.short+"「"+line.q+"」","💬 放�
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 [[line.a,line.ra,line.ta],[line.b,line.rb,line.tb]].forEach(([label,delta,res])=>{
 const b=document.createElement("button");b.textContent=label;
-b.onclick=()=>{S.aff[hid]=clamp(S.aff[hid]+delta);S.lastMeet[hid]=S.turn;addHurt(hid,-12);addRel(hid,delta>=0?{trust:2,close:3}:{trust:-2});addLog(h.name+"と会話（好感度"+(delta>=0?"+":"")+delta+"）");beep(delta>=0?784:392,.12);ch.classList.add("hidden");const cb=lastHistoryLabel(hid);setStage(hid,h.name,res+(cb?"\n――話の流れで、この前の「"+cb+"」の話題になった。彼女はちゃんと覚えていた。":""),"💬 放課後",delta>=5?"smile":(delta<0?"shy":undefined));render();
+b.onclick=()=>{const d2=delta>0?Math.ceil(delta/2):delta; /* 2.82: 会話の好感度上昇は約半分 */ S.aff[hid]=clamp(S.aff[hid]+d2);S.lastMeet[hid]=S.turn;addHurt(hid,-12);addRel(hid,delta>=0?{trust:2,close:3}:{trust:-2});addLog(h.name+"と会話（好感度"+(d2>=0?"+":"")+d2+"）");beep(delta>=0?784:392,.12);ch.classList.add("hidden");const cb=lastHistoryLabel(hid);setStage(hid,h.name,res+(cb?"\n――話の流れで、この前の「"+cb+"」の話題になった。彼女はちゃんと覚えていた。":""),"💬 放課後",delta>=5?"smile":(delta<0?"shy":undefined));render();
 const nx=$("game-next");nx.classList.remove("hidden");nx.onclick=()=>{nx.classList.add("hidden");done()}};
 ch.appendChild(b)});
 }
@@ -1380,7 +1384,7 @@ if(S.dates===1){unlockMem("mem_date1");unlockAch("first_date")}
 pushHistory(h.id,"date",p.name+"デート");
  const SPOT_BY_PLACE={park:"joseki",library:"library",museum:"basho_yakata",river:"nakagawa"};visitSpot(SPOT_BY_PLACE[p.id]);
 if(p.id==="room"){
- const delta=12;S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:8,close:12});
+ const delta=6;S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:4,close:6}); /* 2.82: 週2回選択に合わせ約半分 */
  unlockMem("mem_room");unlockAch("room");
  addLog("お部屋デートに"+h.short+"を招いた（好感度+"+delta+"、信頼・親密アップ、"+cost+"円）");chime();
  const cookOk=S.skills.ryouri+rnd(-10,10)>=45;
@@ -1395,8 +1399,8 @@ if(p.id==="room"){
  checkProfileUnlocks();return;
 }
 if(p.id==="tenmonkan"){ /* 2.76 ふれあいの丘天文館：ヒロインごとの星空デート（文字だけ） */
- const delta=liked?14:9;
- S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:5,close:8});
+ const delta=liked?7:5;
+ S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:3,close:4}); /* 2.82: 約半分 */
  unlockMem("mem_tenmonkan_"+h.id);
  addLog("ふれあいの丘天文館へ"+h.short+"と星空デート（好感度+"+delta+"、"+cost+"円）");chime();
  const TM={
@@ -1428,8 +1432,8 @@ if(p.id==="tenmonkan"){ /* 2.76 ふれあいの丘天文館：ヒロインごと
  playNovel(TM[h.id]||TM.sakura,()=>{show("screen-game");render();gameBusy=false;nextTurn()},"🔭 ふれあいの丘天文館");
  checkProfileUnlocks();return;
 }
-const delta=liked?14:8;
-S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:4,close:8});
+const delta=liked?7:4;
+S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:2,close:4}); /* 2.82: 約半分 */
 addLog(p.name+"へ"+h.short+"とデート（好感度+"+delta+"、"+cost+"円）");chime();
 const dv=p.id==="sea"?"sea":p.id==="pool"?"pool":p.id==="river"?"sea":p.id==="planetarium"?"planet":"date";
 playNovel([
@@ -1491,7 +1495,7 @@ function weeklyHints(){
 }
 /* ---------- 病気・見舞い ---------- */
 function sickRest(done){
- S.sick=false;S.flags.sickRestTurn=S.turn; /* 2.76: 寝込み回復の週は週末プランを出さない */S.stats.tairyoku=clamp(S.stats.tairyoku+30);S.stats.stress=clamp(S.stats.stress-30);
+ S.sick=false;S.flags.sickRestTurn=S.turn;S.stats.tairyoku=clamp(S.stats.tairyoku+30);S.stats.stress=clamp(S.stats.stress-30);
  const vis=HEROINES.filter(h=>S.met[h.id]&&S.aff[h.id]>=55&&relOf(h.id).trust>=35).sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];
  if(vis){addRel(vis.id,{aff:6,trust:8,close:8});S.lastMeet[vis.id]=S.turn;addHurt(vis.id,-15);pushHistory(vis.id,"visit","見舞いに来てくれた日");unlockMem("mem_visit");unlockAch("visit");addLog(vis.short+"が見舞いに来てくれた。体力が回復した");
   playNovel([
@@ -1537,8 +1541,8 @@ function pickContactTopic(h,method){
 function runContact(h,method,topic){
  if(S.flags)S.flags.talk=(S.flags.talk||0)+1;
  const prevH=(S.history&&S.history[h.id]&&S.history[h.id][0])||null;
- const eff=method==="tel"?{close:5,trust:3,aff:2}:{close:4,trust:2,aff:1};
- if(topic.id==="worry")eff.trust+=3;
+ const eff=method==="tel"?{close:3,trust:2,aff:2}:{close:2,trust:1,aff:1}; /* 2.82: 週2回選択に合わせ約半分 */
+ if(topic.id==="worry")eff.trust+=2;
  if(topic.id==="plan")S.flags["planned_"+h.id]=true;
  addRel(h.id,eff);S.lastMeet[h.id]=S.turn;addHurt(h.id,-8);
  if(method==="tel"){unlockMem("mem_phone2");unlockAch("tel")}else unlockMem("mem_mail");
@@ -1977,37 +1981,18 @@ function evRival(h,done){S.flags.rival=true;
  ()=>{if(h)addRel(h.id,{jealous:10});addLog("ライバル・蒼井翼が転校してきた");show("screen-game");render();done()},"⚔️ ライバル登場")}
 
 /* ================= TURN / ENDING ================= */
-/* ================= 2.76 ⑲ 金曜の週末プラン =================
-   通常週の終わり（コマンド／イベント終了後、次週へ進む前）に
-   「週末の予定」を4択で選ぶ。効果は小さめ＋一言テキスト付き。
-   長期休暇週は地域イベント2回を優先し、寝込んでいる週も出さない。 */
-function weekendPlan(done){
- gameBusy=true;
- const top=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0]||null;
- const patchNext=function(patch){ /* 選択結果の文章を次の場面に差し込む（ゲーム内再生／ノベル画面の両対応） */
-  try{const a=(typeof igQueue!=="undefined")?igQueue[igIdx+1]:null;if(a)Object.assign(a,patch)}catch(e){}
-  try{const b=(typeof novelQueue!=="undefined")?novelQueue[novelIdx+1]:null;if(b)Object.assign(b,patch)}catch(e){}
- };
- const OUT_LINE={sakura:"ねえ、週末はどこ行く？…一緒なら、どこでも楽しいけどね",akari:"週末、体動かそうよ！…なんて、のんびり散歩でもいいけどね",yuki:"週末は…静かな場所がいいですね。…隣にいてくれるなら、どこでも",rin:"週末の予定、空けておいたわ。…あなたと過ごすため、よ"};
- const choices=[];
- if(top)choices.push({label:"💌 "+top.short+"と出かける",effect:()=>{S.aff[top.id]=clamp(S.aff[top.id]+3);addRel(top.id,{close:2});S.lastMeet[top.id]=S.turn;S.stats.stress=clamp(S.stats.stress-4);addLog("週末は"+top.short+"と出かけた（好感度+3）");patchNext({hero:top.id,who:top.name,variant:"smile",text:"「"+OUT_LINE[top.id]+"」\n週末、"+top.short+"と二人でのんびり過ごした。何気ない時間が、一番のご褒美だった。（好感度+3、ストレス-4）"})}});
- else choices.push({label:"🚶 町を散歩する",effect:()=>{S.stats.stress=clamp(S.stats.stress-5);S.stats.kansei=clamp(S.stats.kansei+1);addLog("週末は黒羽の町を散歩した（ストレス-5）");patchNext({who:"　",text:"週末は一人で黒羽の町を散歩した。那珂川の風が、気持ちよかった。（ストレス-5、感受性+1）"})}});
- choices.push({label:"🏠 家で休む",effect:()=>{const t=rnd(6,10),st=rnd(6,10);S.stats.tairyoku=clamp(S.stats.tairyoku+t);S.stats.stress=clamp(S.stats.stress-st);addLog("週末は家でゆっくり休んだ（体力+"+t+"、ストレス-"+st+"）");patchNext({who:"　",img:"assets/rest-day.webp",text:"週末は家でゆっくり休んだ。たまには何もしない日も、大事だ。（体力+"+t+"、ストレス-"+st+"）"})}});
- choices.push({label:"📚 勉強する",effect:()=>{const g=rnd(2,4),st=rnd(1,3);S.stats.gakuryoku=clamp(S.stats.gakuryoku+g);S.stats.stress=clamp(S.stats.stress+st);addLog("週末も勉強した（学力+"+g+"）");patchNext({who:"　",img:"assets/study-night.webp",text:"週末も机に向かった。少しずつでも、積み重ねが力になる。（学力+"+g+"、ストレス+"+st+"）"})}});
- choices.push({label:"☕ バイトする",effect:()=>{const pay=rnd(800,1500);S.money+=pay;S.stats.stress=clamp(S.stats.stress+rnd(2,4));S.stats.tairyoku=clamp(S.stats.tairyoku-rnd(2,4));addLog("週末バイトで稼いだ（バイト代+"+pay+"円）");patchNext({who:"　",text:"週末はカフェでバイト。常連さんの笑顔と、バイト代を手に入れた。（バイト代+"+pay+"円）"})}});
- playNovel([
-  {who:"　",text:"金曜日の放課後。一週間が終わった。週末は、どう過ごそうか。",choices:choices},
-  {who:"　",text:"週末を過ごして、新しい一週間が始まる。"}
- ],()=>{gameBusy=false;show("screen-game");render();done()},"📅 週末の予定");
-}
+/* ================= 2.82 週2回選択（月曜・金曜） =================
+   1週間に2回、普通のコマンドを選ぶ。月曜の行動・イベントが終わったら
+   金曜の選択へ進み、金曜が終わったら翌週（月曜）へ進む。
+   イベントは月曜・金曜とも普通に発生する。 */
 function nextTurn(){
 if(!S||S.ended)return;
+if(phaseOf()===0){ /* 月曜が終わった → 金曜の選択へ */
+ S.flags.phase=1;gameBusy=false;show("screen-game");render();
+ setStage(null,"　","金曜日の放課後。一週間も後半戦。もうひとつ、行動を選ぼう。","📅 "+dateLabel(S.turn).text+"・金曜");
+ return}
+S.flags.phase=0; /* 金曜が終わった → 翌週へ */
 if(S.turn>=TOTAL_TURNS){graduation();return}
-/* 2.76 ⑲金曜の週末プラン：通常週の終わりに週末の予定を選ぶ（長期休暇週・寝込み週は出さない） */
-if(!S.sick&&S.flags.sickRestTurn!==S.turn&&!isHolidayTurn(S.turn)&&S.flags.weekendDone!==S.turn){S.flags.weekendDone=S.turn;weekendPlan(()=>nextTurn());return}
-/* 休み期間は地域イベントを週2回保証（⑤）：進級前に黒羽の出来事を2本差し込む */
-if(isHolidayTurn(S.turn)&&S.flags.holReg!==S.turn){S.flags.holReg=S.turn;
- localEvent(()=>{kuhiEvent(()=>{advanceTurn()},null)},null);return}
 advanceTurn();
 }
 function advanceTurn(){
@@ -2015,7 +2000,7 @@ weeklyChecks();
 const prevTitle=S._lastEvent?String(S._lastEvent).replace(/^[^ぁ-んァ-ヶ一-龥Ａ-Ｚａ-ｚA-Za-z0-9]+/,""):null;S._lastEvent=null;
 S.turn++;render();
 const d=dateLabel(S.turn);
-setStage(null,"　",(prevTitle?("先週の「"+prevTitle+"」の余韻を胸に、"):"")+d.text+"。新しい1週間が始まった。物語は、少しずつ進んでいく。","📅 "+d.text+" "+d.season);
+setStage(null,"　",(prevTitle?("先週の「"+prevTitle+"」の余韻を胸に、"):"")+d.text+"・月曜日の朝。新しい1週間が始まった。今週は月曜と金曜、2回行動を選べる。","📅 "+d.text+"・月曜 "+d.season);
 }
 function judgeEnding(){
 const sorted=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>S.aff[b.id]-S.aff[a.id]);

@@ -85,15 +85,17 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .date-chip{background:var(--navy);color:#fff;border-radius:999px;padding:9px 16px;font-weight:900;font-size:15px}
 .date-chip .season{color:#ffd9a8}
 .top-actions{display:flex;gap:6px;flex-wrap:wrap}
-.game-grid{display:grid;grid-template-columns:1fr 300px;grid-template-areas:"stage cmd" "status cmd";gap:12px;align-items:start;position:relative;z-index:2}
-.sys-under{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-top:10px} /* v2 fix: システムボタンはシステム通知の下に左寄せで配置 */
+.game-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "cmd" "sys" "status";gap:10px;align-items:start;position:relative;z-index:2;max-width:1020px;margin:0 auto} /* 2.82: モックアップ配置（選択→システム→好感度） */
+.sys-under{grid-area:sys;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px} /* 2.82: セーブ等も選択肢と同じ枠ボタンで選択の下に */
+.sys-cmd{position:relative;background:#fdf3f7;min-height:48px}
 .stage-col{grid-area:stage;min-width:0}
-#screen-game .cmd-grid{grid-area:cmd;position:sticky;top:10px;margin-top:0;grid-template-columns:repeat(2,1fr)}
+#screen-game .cmd-grid{grid-area:cmd;margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))} /* 2.82: 1列3つ */
+#screen-game .stage-imgwrap{aspect-ratio:auto;height:min(46vh,520px)} /* 2.82: 選択ボタンまで見渡せる高さに */
 .side-col{grid-area:status;display:flex;flex-direction:column;gap:12px;min-width:0}
 .side-col>*{flex:1;min-width:0}
 .params-card{padding:14px}
-@media(max-width:920px){.game-grid{grid-template-columns:1fr 250px}}
-@media(max-width:700px){.game-grid{grid-template-columns:1fr;grid-template-areas:"stage" "cmd" "status" "sys"}.stage-col{display:contents}#screen-game .stage{grid-area:stage}#screen-game .sys-under{grid-area:sys}#screen-game .cmd-grid{position:static}.side-col{flex-direction:column}} /* v2 fix: スマホではボタン類をコマンドと好感度の間へ（PC配置は不変） */
+
+@media(max-width:700px){#screen-game .stage-imgwrap{height:min(38vh,380px)}.side-col{flex-direction:column}.cmd{font-size:14px;min-height:46px;padding:7px 2px;gap:4px}.cmd .ic{font-size:18px}.sys-under{gap:6px}.sys-cmd{flex-direction:column;gap:1px;font-size:11.5px;min-height:48px;padding:5px 1px}.sys-cmd .ic{font-size:17px}} /* 2.82: スマホ幅でも枠からはみ出さない（システムはアイコン上・名前下） */
 .bar{height:12px;border-radius:99px;background:var(--pink-l);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--pink);transition:width .5s}
 .bar.blue i{background:#4a86c5}.bar.green i{background:var(--green)}.bar.gold i{background:var(--gold)}.bar.red i{background:var(--red)}.bar.purple i{background:#8b6cc9}.bar.teal i{background:#2a9d8f}.bar.brown i{background:#a9713f}
@@ -114,15 +116,10 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .heart-row .st{font-size:11px;color:var(--muted);font-weight:700}
 .hearts{color:var(--pink);font-size:13px;letter-spacing:1px;margin-left:auto;text-align:right}
 .hearts .bomb{color:var(--red);font-size:11px;display:block;letter-spacing:0}
-.cmd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-@media(max-width:1100px){.cmd-grid{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:920px){.cmd-grid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:600px){.cmd-grid{grid-template-columns:repeat(2,1fr)}}
-.cmd{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 6px 10px;font-weight:900;font-size:calc(14px * var(--ts));color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:74px;justify-content:center}
-.cmd .ic{font-size:24px}
-.cmd .fx{font-size:10.5px;color:var(--muted);font-weight:700}
+.cmd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.cmd{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 4px;font-weight:900;font-size:calc(15px * var(--ts));color:var(--ink);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:48px;white-space:nowrap;min-width:0} /* 2.82: アイコン＋短い名前、高さ詰め */
+.cmd .ic{font-size:20px;line-height:1}
 .cmd.date{background:var(--pink);border-color:var(--pink);color:#fff}
-.cmd.date .fx{color:#ffe3ec}
 .logbox{font-size:calc(13px * var(--ts));line-height:1.7;max-height:180px;overflow:auto;font-weight:500}
 .logbox div{padding:5px 0;border-bottom:1px dashed var(--line)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:12px 20px;border-radius:999px;font-weight:900;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:60;max-width:92vw;text-align:center}
