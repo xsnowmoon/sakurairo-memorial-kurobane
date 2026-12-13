@@ -3067,13 +3067,65 @@ function refreshSpeakRateBtns(){["set-speak-rate"].forEach(function(id){const b=
 function cycleSpeakRate(){const i=SPEAK_RATES.indexOf(speakRate);speakRate=SPEAK_RATES[(i+1)%SPEAK_RATES.length];try{localStorage.setItem("sakura-memorial-speakrate-v1",String(speakRate))}catch(e){}refreshSpeakRateBtns();refreshSpeakBtns();toast("読み上げ速度 "+speakRateLabel());if(lastSpeakEl&&"speechSynthesis" in window&&speechSynthesis.speaking)speakFrom(lastSpeakEl)}
 /* 2.88：読み上げは最初から自動でON。保存済みの設定があればそれを優先する
    （保存が「0」ならOFFのまま、「1」ならON、保存なしならON） */
-let speakAuto=true,lastSpokenKey="";
-try{const __sa=localStorage.getItem("sakura-memorial-speakauto-v1");if(__sa!==null)speakAuto=(__sa==="1")}catch(e){}
+/* 2.90：読み上げを2つに分ける。ナレーション用とヒロイン用で、ON/OFFも声の高さも別々。
+   ・ナレーション（地の文・主人公のセリフ・システム文）：高さ 1.0。
+     設定画面の「読上」ボタン（set-speak）がこれ。
+   ・ヒロイン（ヒロインの会話だけ）：キャラ別の高さ（さくら1.15／あかり1.20／
+     ゆき1.10／りん1.05）。名前の横の🔊／🔇アイコンと、設定画面の
+     「ヒロイン」ボタン（set-speak-hero）がこれ。
+   どちらも既定ONで、それぞれ独立に切り替えられ、設定は保存される。
+   旧キー sakura-memorial-speakauto-v1 はヒロイン用の意味のまま引き継ぐ */
+let speakHero=true,speakNarra=true,lastSpokenKey="";
+try{const __sh=localStorage.getItem("sakura-memorial-speakauto-v1");if(__sh!==null)speakHero=(__sh==="1")}catch(e){}
+try{const __sn=localStorage.getItem("sakura-memorial-speaknarra-v1");if(__sn!==null)speakNarra=(__sn==="1")}catch(e){}
 function speakTextOf(sc,h){return (sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公")}
-/* 2.88：自動読み上げはヒロインの会話のときだけ。地の文・主人公・システムは読まない */
-function autoSpeak(screen,idx,sc,h){if(!speakAuto)return;if(!h||sc.player||sc.sys)return;const t=speakTextOf(sc,h).trim();if(!t)return;const key=screen+":"+idx+":"+t;if(key===lastSpokenKey)return;lastSpokenKey=key;lastSpeakPitch=speakPitchFor(sc,h);speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch)}
-function refreshSpeakBtns(){["set-speak"].forEach(function(id){const b=$(id);if(b)b.textContent=speakAuto?"🔊 読上ON":"🔇 読上OFF"})}
-function toggleSpeakAuto(elId){speakAuto=!speakAuto;try{localStorage.setItem("sakura-memorial-speakauto-v1",speakAuto?"1":"0")}catch(e){}refreshSpeakBtns();refreshSpeakIcons();if(speakAuto){toast("読み上げON：ヒロインの会話が自動で読み上げられます");speakFrom(elId)}else{stopSpeak();toast("読み上げOFF")}}
+function isHeroineSc(sc,h){return !!(h&&sc&&!sc.player&&!sc.sys)}
+/* 2.90：自動読み上げは場面の種類で分ける。ヒロインの会話はキャラ別の高さで口パクつき、
+   地の文・主人公・システムはナレーションとして高さ1.0で読む（口パクなし） */
+function autoSpeak(screen,idx,sc,h){
+ const t=speakTextOf(sc,h).trim();if(!t)return;
+ const key=screen+":"+idx+":"+t;if(key===lastSpokenKey)return;
+ if(isHeroineSc(sc,h)){
+  if(!speakHero)return;
+  lastSpokenKey=key;lastSpeakPitch=speakPitchFor(sc,h);
+  speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch);
+ }else{
+  if(!speakNarra)return;
+  lastSpokenKey=key;lastSpeakPitch=1.0;
+  speakJa(t,null,1.0);
+ }
+}
+/* 今の場面を、今のON/OFFと声の高さで読み直す（切替でONにしたとき用） */
+function speakCurrentScene(){
+ if(!curSpeakSc)return;
+ const t=speakTextOf(curSpeakSc,curSpeakH).trim();if(!t)return;
+ if(isHeroineSc(curSpeakSc,curSpeakH)){
+  if(!speakHero)return;
+  lastSpeakPitch=speakPitchFor(curSpeakSc,curSpeakH);
+  speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch);
+ }else{
+  if(!speakNarra)return;
+  lastSpeakPitch=1.0;speakJa(t,null,1.0);
+ }
+}
+function refreshSpeakBtns(){
+ const nb=$("set-speak");if(nb)nb.textContent=speakNarra?"🔊 ナレーションON":"🔇 ナレーションOFF";
+ const hb=$("set-speak-hero");if(hb)hb.textContent=speakHero?"🔊 ヒロインON":"🔇 ヒロインOFF";
+}
+function toggleSpeakNarra(){
+ speakNarra=!speakNarra;
+ try{localStorage.setItem("sakura-memorial-speaknarra-v1",speakNarra?"1":"0")}catch(e){}
+ refreshSpeakBtns();
+ if(speakNarra){toast("ナレーション読み上げON：地の文・主人公のセリフが自動で読み上げられます");speakCurrentScene()}else{stopSpeak();toast("ナレーション読み上げOFF")}
+}
+function toggleSpeakHero(){
+ speakHero=!speakHero;
+ try{localStorage.setItem("sakura-memorial-speakauto-v1",speakHero?"1":"0")}catch(e){}
+ refreshSpeakBtns();refreshSpeakIcons();
+ if(speakHero){toast("ヒロイン読み上げON：ヒロインの会話が自動で読み上げられます");speakCurrentScene()}else{stopSpeak();toast("ヒロイン読み上げOFF")}
+}
+/* 旧名のまま残す（2.88までの呼び出し口）。今はヒロイン用の切替と同じ */
+function toggleSpeakAuto(){toggleSpeakHero()}
 /* 2.88：ヒロインの名前の横に出す読み上げアイコン（🔊／🔇）。
    ヒロインの会話のときだけ出す。押すとON／OFFが切り替わり、設定は保存される */
 let curSpeakSc=null,curSpeakH=null;
@@ -3083,33 +3135,22 @@ function renderWho(el,whoTxt,isHeroine,sc,h){
  if(isHeroine){
   const b=document.createElement("button");
   b.type="button";b.className="speak-ico";b.setAttribute("aria-label","読み上げのON／OFF");
-  b.textContent=speakAuto?"🔊":"🔇";
+  b.textContent=speakHero?"🔊":"🔇";
   b.onclick=function(e){if(e)e.stopPropagation();toggleSpeakIcon()};
   el.appendChild(b);
  }
 }
-function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=speakAuto?"🔊":"🔇"})}
-function toggleSpeakIcon(){
- speakAuto=!speakAuto;
- try{localStorage.setItem("sakura-memorial-speakauto-v1",speakAuto?"1":"0")}catch(e){}
- refreshSpeakBtns();refreshSpeakIcons();
- if(speakAuto){
-  toast("読み上げON：ヒロインの会話が自動で読み上げられます");
-  /* 今のヒロインのセリフから読み直す（地の文・主人公の場面では何も読まない） */
-  if(curSpeakSc&&curSpeakH&&!curSpeakSc.player&&!curSpeakSc.sys){
-   lastSpeakPitch=speakPitchFor(curSpeakSc,curSpeakH);
-   const t=speakTextOf(curSpeakSc,curSpeakH).trim();
-   if(t)speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch);
-  }
- }else{stopSpeak();toast("読み上げOFF")}
-}
+function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=speakHero?"🔊":"🔇"})}
+/* 2.90：名前の横のアイコンはヒロイン用。押すとヒロイン読み上げのON/OFFが切り替わる */
+function toggleSpeakIcon(){toggleSpeakHero()}
 function speakFrom(elId){lastSpeakEl=elId;
  const el=$(elId);if(!el)return;
  if(typeof typeComplete==="function")typeComplete();
  const text=(el.textContent||"").trim();if(!text)return;
  if(!speakJa(text,null,lastSpeakPitch))toast("この環境では読み上げに対応していません");
 }
-if($("set-speak"))$("set-speak").onclick=function(){toggleSpeakAuto($("screen-novel").classList.contains("hidden")?"game-text":"novel-text")};
+if($("set-speak"))$("set-speak").onclick=function(){toggleSpeakNarra()};
+if($("set-speak-hero"))$("set-speak-hero").onclick=function(){toggleSpeakHero()};
 if($("set-speak-rate"))$("set-speak-rate").onclick=function(){cycleSpeakRate()};
 refreshSpeakBtns();refreshSpeakRateBtns();
 /* 2.32 1枚絵モーション（ケン・バーンズ）ON/OFF：既定ON、設定は保存 */
