@@ -121,6 +121,7 @@ function tuberApplyFace(){
  els.mouthS.style.opacity=(tuberMouth===1)?1:0;
 }
 function tuberSetGeo(els,D){
+ if(els.wrap)els.wrap.style.aspectRatio=D.aspect||"2/3"; /* 2.89: ベース画像の縦横比はキャラ別（ゆきは700x1400=1/2、他3人は800x1200=2/3）。枠を2/3固定にするとゆきだけ横に引き伸ばされ口が顔からはみ出る */
  const g=D.geo;
  function put(el,geo){if(!el||!geo)return;el.style.left=geo[0]+"%";el.style.top=geo[1]+"%";el.style.width=geo[2]+"%"}
  put(els.expr,g.expr);put(els.blush,g.blush);put(els.mouthSmile,g.mouthSmile);put(els.mouthS,g.mouthS);put(els.eyes,g.eyes);
@@ -510,6 +511,8 @@ function migrateState(st){
  if(!st.rel||typeof st.rel!=="object")st.rel=d.rel;else HEROINES.forEach(h=>{if(!st.rel[h.id])st.rel[h.id]={trust:10,close:5,jealous:0};["trust","close","jealous"].forEach(k=>{if(typeof st.rel[h.id][k]!=="number")st.rel[h.id][k]=0})});
  if(typeof st.money!=="number")st.money=d.money;
  if(!st.flags||typeof st.flags!=="object")st.flags={};
+ if(typeof st.flags.weekEvTurn!=="number")st.flags.weekEvTurn=-1; /* 2.89: 週内イベント重複防止の記録 */
+ if(!Array.isArray(st.flags.weekEvIds))st.flags.weekEvIds=[];
  if(!st.history||typeof st.history!=="object")st.history=d.history;else HEROINES.forEach(h=>{if(!Array.isArray(st.history[h.id]))st.history[h.id]=[]});
  if(!Array.isArray(st.ach))st.ach=[];
  if(!Array.isArray(st.notices))st.notices=[];
@@ -764,10 +767,10 @@ return msgs;
 function secretEvent(done){
  if(!S)return false;
  const month=dateLabel(S.turn).month;
- const pool=SECRET_EVENTS.filter(e=>(!e.months||e.months.includes(month))&&((S.flags["sec_"+e.id]||0)<2));
+ const pool=SECRET_EVENTS.filter(e=>(!e.months||e.months.includes(month))&&((S.flags["sec_"+e.id]||0)<2)&&!weekEvUsed("sec:"+e.id)); /* 2.89: 今週出たレアは除外 */
  if(!pool.length)return false;
  if(!HEROINES.some(h=>S.met[h.id]))return false; /* 2.59: 誰とも出会う前はヒロイン登場イベントを出さない */
- const ev=pool[rnd(0,pool.length-1)];S.flags["sec_"+ev.id]=(S.flags["sec_"+ev.id]||0)+1;__adminNextNo="SC-"+ev.id;
+ const ev=pool[rnd(0,pool.length-1)];S.flags["sec_"+ev.id]=(S.flags["sec_"+ev.id]||0)+1;weekEvMark("sec:"+ev.id);__adminNextNo="SC-"+ev.id;
  if(ev.id==="muscle")unlockMem("mem_ev11");
  const metIds=HEROINES.filter(h=>S.met[h.id]).map(h=>h.id);
  const hid=(ev.img&&S.met[ev.img])?ev.img:(metIds.length?metIds[rnd(0,metIds.length-1)]:"sakura");const h=hero(hid);
@@ -853,10 +856,16 @@ b.onclick=()=>{const d2=delta>0?Math.ceil(delta/2):delta; /* 2.82: 会話の好�
 const nx=$("game-next");nx.classList.remove("hidden");nx.onclick=()=>{nx.classList.add("hidden");done()}};
 ch.appendChild(b)});
 }
+/* 2.89: 週内イベント重複防止。月曜・金曜は同じ週（S.turn）なので、割り込み
+   イベント（ほっこり・レア・仲直り・嫉妬）は週内に同じものを2回出さない。
+   週が変わると記録はリセットされる。旧セーブには無いので未設定時は空扱い。 */
+function weekEvUsed(id){if(!S||!S.flags)return false;if(S.flags.weekEvTurn!==S.turn){S.flags.weekEvTurn=S.turn;S.flags.weekEvIds=[]}return (S.flags.weekEvIds||[]).includes(id)}
+function weekEvMark(id){if(!S||!S.flags)return;if(S.flags.weekEvTurn!==S.turn){S.flags.weekEvTurn=S.turn;S.flags.weekEvIds=[]}if(!S.flags.weekEvIds.includes(id))S.flags.weekEvIds.push(id)}
 function hokkoriEvent(done){
 if(!HEROINES.some(h=>S.met[h.id]))return false; /* 2.59: 誰とも出会う前は出さない */
 if(S.flags)S.flags.talk=(S.flags.talk||0)+1;
-const ev=HOKKORI[rnd(0,HOKKORI.length-1)];__adminNextNo="HK-"+ev.id;
+const __hokPool=HOKKORI.filter(e=>!weekEvUsed("hok:"+e.id));if(!__hokPool.length)return false; /* 2.89: 今週出たほっこりは除外（全部出尽くしなら出さない） */
+const ev=__hokPool[rnd(0,__hokPool.length-1)];weekEvMark("hok:"+ev.id);__adminNextNo="HK-"+ev.id;
  const SPOT_BY_HOK={hok_library:"library",hok_ayu:"nakagawa"};visitSpot(SPOT_BY_HOK[ev.id]);
 const metIds=HEROINES.filter(h=>S.met[h.id]).map(h=>h.id);
 const hid=(ev.img&&S.met[ev.img])?ev.img:(metIds.length?metIds[rnd(0,metIds.length-1)]:"sakura");const h=hero(hid);
@@ -1628,7 +1637,7 @@ function runContact(h,method,topic){
 function bonusEvent(cmdId,done){
  if(Math.random()>=0.35){done();return}
  const roll=Math.random();
- if(roll<0.25){hokkoriEvent(done);return}
+ if(roll<0.25){if(!hokkoriEvent(done))done();return} /* 2.89: ほっこりが出なかった時も進む（週内出尽くし時の立ち往生防止） */
  if(roll<0.55&&extraEvent(done))return;
  if(roll<0.65&&secretEvent(done))return;
  if(roll<0.85){encounter(cmdId,done);return}
@@ -1651,9 +1660,9 @@ function extraEvent(done){
  if(!met.length)return false;
  const top=met.slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];
  const fightH=met.find(h=>S.flags["fight_"+h.id]);
- if(fightH){evMakeup(fightH,done);return true}
+ if(fightH&&!weekEvUsed("makeup:"+fightH.id)){weekEvMark("makeup:"+fightH.id);evMakeup(fightH,done);return true} /* 2.89: 今週すでに出た仲直りは出さない（下の候補へ） */
  const jH=met.filter(h=>relOf(h.id).jealous>=55).sort((a,b)=>relOf(b.id).jealous-relOf(a.id).jealous)[0];
- if(jH){evJealous(jH,done);return true}
+ if(jH&&!weekEvUsed("jealous:"+jH.id)){weekEvMark("jealous:"+jH.id);evJealous(jH,done);return true} /* 2.89: 今週すでに出た嫉妬は出さない（嫉妬度が高い間くり返し出るのを防ぐ） */
  const cands=[];
  if(!S.flags.umbrellaDone)cands.push({ok:(month===6||month===9),fn:()=>evUmbrella(top,done)});
  cands.push({ok:month>=6&&month<=9&&!S.flags.shelterDone,fn:()=>evRainShelter(top,done)});
