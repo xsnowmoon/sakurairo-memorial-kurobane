@@ -513,6 +513,8 @@ function migrateState(st){
  if(!st.flags||typeof st.flags!=="object")st.flags={};
  if(typeof st.flags.weekEvTurn!=="number")st.flags.weekEvTurn=-1; /* 2.89: 週内イベント重複防止の記録 */
  if(!Array.isArray(st.flags.weekEvIds))st.flags.weekEvIds=[];
+ if(!st.flags.schedDone||typeof st.flags.schedDone!=="object")st.flags.schedDone={}; /* 2.91: 年次イベントの発生済み記録（学年-季節ターン） */
+ if(typeof st.flags.fireworksYear!=="number")st.flags.fireworksYear=(st.flags.fireworksDone?gradeOf(st.turn):-1); /* 2.91: 花火大会は年に1回。旧セーブで見た年はその学年を済み扱い */
  if(!st.history||typeof st.history!=="object")st.history=d.history;else HEROINES.forEach(h=>{if(!Array.isArray(st.history[h.id]))st.history[h.id]=[]});
  if(!Array.isArray(st.ach))st.ach=[];
  if(!Array.isArray(st.notices))st.notices=[];
@@ -827,7 +829,7 @@ if(id==="rest"&&typeof nurseTryOffice==="function"&&nurseTryOffice(()=>{gameBusy
 /* scheduled / hokkori / encounter */
 if(customStoryEvent(()=>{gameBusy=false;nextTurn()})){render();return}
 if(storyEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-if(dateLabel(S.turn).month===8&&!S.flags.fireworksDone&&HEROINES.some(h=>S.met[h.id])){const topF=HEROINES.filter(h=>S.met[h.id]).slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];evFireworks(topF,()=>{gameBusy=false;nextTurn()});render();return}
+if(dateLabel(S.turn).month===8&&S.flags.fireworksYear!==gradeOf(S.turn)&&HEROINES.some(h=>S.met[h.id])){const topF=HEROINES.filter(h=>S.met[h.id]).slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];markSchedDone(gradeOf(S.turn),18); /* 2.91: 花火大会の週は夏祭り（季節ターン18）と重ねない */evFireworks(topF,()=>{gameBusy=false;nextTurn()});render();return}
 const ev=scheduledEvent();
 if(ev){__adminNextNo="EV-"+String(turnInYear(S.turn)).padStart(2,"0");render();ev(()=>{bonusEvent(id,()=>{gameBusy=false;nextTurn()})});return}
 const roll=Math.random();
@@ -861,6 +863,12 @@ ch.appendChild(b)});
    週が変わると記録はリセットされる。旧セーブには無いので未設定時は空扱い。 */
 function weekEvUsed(id){if(!S||!S.flags)return false;if(S.flags.weekEvTurn!==S.turn){S.flags.weekEvTurn=S.turn;S.flags.weekEvIds=[]}return (S.flags.weekEvIds||[]).includes(id)}
 function weekEvMark(id){if(!S||!S.flags)return;if(S.flags.weekEvTurn!==S.turn){S.flags.weekEvTurn=S.turn;S.flags.weekEvIds=[]}if(!S.flags.weekEvIds.includes(id))S.flags.weekEvIds.push(id)}
+/* 2.91: 年次イベント（固定行事）の重複防止。週2回選択では月曜・金曜の両方で
+   scheduledEvent() が呼ばれるため、記録なしでは同じ行事が同じ週に2回出る。
+   学年＋季節ターンで記録し、年に1回だけ発生させる。 */
+function schedKey(g,t){return g+"-"+t}
+function schedDone(g,t){return !!(S&&S.flags&&S.flags.schedDone&&S.flags.schedDone[schedKey(g,t)])}
+function markSchedDone(g,t){if(!S||!S.flags)return;if(!S.flags.schedDone||typeof S.flags.schedDone!=="object")S.flags.schedDone={};S.flags.schedDone[schedKey(g,t)]=true}
 function hokkoriEvent(done){
 if(!HEROINES.some(h=>S.met[h.id]))return false; /* 2.59: 誰とも出会う前は出さない */
 if(S.flags)S.flags.talk=(S.flags.talk||0)+1;
@@ -1046,8 +1054,11 @@ function scheduledEvent(){
 const t=turnInYear(S.turn);const g=gradeOf(S.turn);
 if((t===2||t===4)&&g!==1)return null;      /* 入学直後の出来事は1年次のみ */
 if((t===45||t===47)&&g!==3)return null;    /* 卒業間際の出来事は3年次のみ */
+if(schedDone(g,t))return null; /* 2.91: 今年もう出た行事は出さない（年に1回） */
 const M=scheduledMap();
 const fn=M[t]?M[t]:null;
+if(!fn)return null;
+markSchedDone(g,t); /* 2.91: 発生時に記録（月曜で出れば金曜は出ない） */
 /* 2.36 季節の風景：年1回必ず発生し、季節動画（season-*.mp4）が必ず見られる導入シーン */
 if(fn&&SEASON_INTRO[t]){const intro=SEASON_INTRO[t];return function(done){playNovel(intro.scenes,function(){fn(done)},intro.tag)}}
 return fn;
@@ -1972,7 +1983,7 @@ function startFireworksShow(cb){
   try{FireworksShow.start(cb)}
   catch(e){if(cb)cb()}
 }
-function evFireworks(h,done){S.flags.fireworksDone=true;visitSpot("fireworks");unlockMem("mem_fireworks");unlockMem("mem_op07");
+function evFireworks(h,done){S.flags.fireworksDone=true;S.flags.fireworksYear=gradeOf(S.turn); /* 2.91: 花火大会は年に1回 */visitSpot("fireworks");unlockMem("mem_fireworks");unlockMem("mem_op07");
  playNovel([{sys:true,img:"assets/op07.webp",text:"8月。芭蕉の里くろばね夏まつりの夜。フィナーレは市民花火大会だ。"},
  {hero:h.id,who:"　",variant:"yukata",text:"浴衣姿の"+h.name+"と、那珂川の河原へ。人混みの中、はぐれないよう自然と距離が近づく。"},
  {hero:h.id,who:h.name,variant:"yukata",text:"ねえ、花火が始まったら…あそこの土手がよく見えるんだよ。…二人で、行こう？"},
