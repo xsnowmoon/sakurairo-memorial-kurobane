@@ -47,15 +47,43 @@ const VARIANT_LABELS={normal:"通常・制服",smile:"笑顔",shy:"照れ・夕�
 function heroVariants(h){return h.imgs?(h.order||Object.keys(h.imgs)):["normal"]}
 function heroImgBy(h,variant){if(h.imgs&&variant&&h.imgs[variant])return h.imgs[variant];if(h.imgs&&variant==="pool"&&h.imgs.sea)return h.imgs.sea;if(h.imgs)return h.imgs.normal;return h.img}
 let lastStageSrc="";
+/* 2.92: 季節に合わない立ち絵を出さない。浴衣・海辺・夏服は夏だけ、
+   冬服・スキーは冬だけ、卒業式・エンディングは卒業間際だけ。
+   場面指定（preferred）が季節外れの時も、近い絵に差し替える */
+function variantSeasonOk(v){
+ if(!S||!S.turn)return true;
+ const m=dateLabel(S.turn).month;
+ if(v==="yukata"||v==="sea")return m===7||m===8;
+ if(v==="pool")return m>=6&&m<=8;
+ if(v==="club")return m>=6&&m<=9; /* 部活・夏服 */
+ if(v==="winter"||v==="ski")return m===12||m===1||m===2;
+ if(v==="grad"||v==="ending")return !!S.ended||(gradeOf(S.turn)===3&&turnInYear(S.turn)>=45);
+ return true;
+}
+function seasonalSubstitute(v){
+ const m=(S&&S.turn)?dateLabel(S.turn).month:4;
+ const winter=m===12||m===1||m===2;
+ if(v==="yukata")return winter?"winter":"date";
+ if(v==="sea"||v==="pool")return "date";
+ if(v==="club")return winter?"winter":"normal";
+ return "normal"; /* winter/ski/grad/ending が季節外れの時 */
+}
 function pickVariant(hid,preferred){
  const h=hero(hid);const vars=heroVariants(h);
  if(vars.length<=1)return "normal";
  if(!S)return (preferred&&vars.includes(preferred))?preferred:"normal";
  if(!S.picCursor)S.picCursor={};
- if(preferred&&vars.includes(preferred)){S.picCursor[hid]=vars.indexOf(preferred)+1;return preferred}
- let idx=((S.picCursor[hid]||0)%vars.length+vars.length)%vars.length;
- let v=vars[idx];
- if(heroImgBy(h,v)===lastStageSrc){idx=(idx+1)%vars.length;v=vars[idx]}
+ if(preferred&&vars.includes(preferred)){
+  if(variantSeasonOk(preferred)){S.picCursor[hid]=vars.indexOf(preferred)+1;return preferred}
+  const sub=seasonalSubstitute(preferred);
+  if(vars.includes(sub)&&variantSeasonOk(sub)){S.picCursor[hid]=vars.indexOf(sub)+1;return sub}
+  return "normal";
+ }
+ const pool=vars.filter(variantSeasonOk);
+ const use=pool.length?pool:["normal"];
+ let idx=((S.picCursor[hid]||0)%use.length+use.length)%use.length;
+ let v=use[idx];
+ if(heroImgBy(h,v)===lastStageSrc&&use.length>1){idx=(idx+1)%use.length;v=use[idx]}
  S.picCursor[hid]=idx+1;
  return v;
 }
@@ -514,6 +542,9 @@ function migrateState(st){
  if(typeof st.flags.weekEvTurn!=="number")st.flags.weekEvTurn=-1; /* 2.89: 週内イベント重複防止の記録 */
  if(!Array.isArray(st.flags.weekEvIds))st.flags.weekEvIds=[];
  if(!st.flags.schedDone||typeof st.flags.schedDone!=="object")st.flags.schedDone={}; /* 2.91: 年次イベントの発生済み記録（学年-季節ターン） */
+ if(typeof st.flags.bigEvTurn!=="number")st.flags.bigEvTurn=-1; /* 2.92: 大イベントは週に1つまで */
+ if(!Array.isArray(st.flags.hokSeen))st.flags.hokSeen=[]; /* 2.92: ほっこりの既出管理 */
+ if(!st.flags.secLast||typeof st.flags.secLast!=="object")st.flags.secLast={}; /* 2.92: レアの再発生間隔 */
  if(typeof st.flags.fireworksYear!=="number")st.flags.fireworksYear=(st.flags.fireworksDone?gradeOf(st.turn):-1); /* 2.91: 花火大会は年に1回。旧セーブで見た年はその学年を済み扱い */
  if(!st.history||typeof st.history!=="object")st.history=d.history;else HEROINES.forEach(h=>{if(!Array.isArray(st.history[h.id]))st.history[h.id]=[]});
  if(!Array.isArray(st.ach))st.ach=[];
@@ -769,10 +800,11 @@ return msgs;
 function secretEvent(done){
  if(!S)return false;
  const month=dateLabel(S.turn).month;
- const pool=SECRET_EVENTS.filter(e=>(!e.months||e.months.includes(month))&&((S.flags["sec_"+e.id]||0)<2)&&!weekEvUsed("sec:"+e.id)); /* 2.89: 今週出たレアは除外 */
+ if(!S.flags.secLast||typeof S.flags.secLast!=="object")S.flags.secLast={};
+ const pool=SECRET_EVENTS.filter(e=>(!e.months||e.months.includes(month))&&((S.flags["sec_"+e.id]||0)<2)&&!weekEvUsed("sec:"+e.id)&&(typeof S.flags.secLast[e.id]!=="number"||S.turn-S.flags.secLast[e.id]>=4)); /* 2.92: 同じレアは4週あける（同じ月に出さない） */
  if(!pool.length)return false;
  if(!HEROINES.some(h=>S.met[h.id]))return false; /* 2.59: 誰とも出会う前はヒロイン登場イベントを出さない */
- const ev=pool[rnd(0,pool.length-1)];S.flags["sec_"+ev.id]=(S.flags["sec_"+ev.id]||0)+1;weekEvMark("sec:"+ev.id);__adminNextNo="SC-"+ev.id;
+ const ev=pool[rnd(0,pool.length-1)];S.flags["sec_"+ev.id]=(S.flags["sec_"+ev.id]||0)+1;S.flags.secLast[ev.id]=S.turn;weekEvMark("sec:"+ev.id);__adminNextNo="SC-"+ev.id;
  if(ev.id==="muscle")unlockMem("mem_ev11");
  const metIds=HEROINES.filter(h=>S.met[h.id]).map(h=>h.id);
  const hid=(ev.img&&S.met[ev.img])?ev.img:(metIds.length?metIds[rnd(0,metIds.length-1)]:"sakura");const h=hero(hid);
@@ -827,15 +859,18 @@ gameBusy=false;return}
 if(S.sick&&id==="rest"){sickRest(()=>{gameBusy=false;nextTurn()});render();return}
 if(id==="rest"&&typeof nurseTryOffice==="function"&&nurseTryOffice(()=>{gameBusy=false;nextTurn()})){render();return}
 /* scheduled / hokkori / encounter */
-if(customStoryEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-if(storyEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-if(dateLabel(S.turn).month===8&&S.flags.fireworksYear!==gradeOf(S.turn)&&HEROINES.some(h=>S.met[h.id])){const topF=HEROINES.filter(h=>S.met[h.id]).slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];markSchedDone(gradeOf(S.turn),18); /* 2.91: 花火大会の週は夏祭り（季節ターン18）と重ねない */evFireworks(topF,()=>{gameBusy=false;nextTurn()});render();return}
+/* 2.92: 大イベント（固定行事・花火大会・ヒロインの物語・一度きりの特別イベント）は
+   週に1つまで。固定行事はその週を逃すと出なくなるため最優先し、
+   物語の章は月曜・金曜に連続で出ないようにする */
+if(customStoryEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("custom");render();return}
+if(turnInYear(S.turn)===18&&S.flags.fireworksYear!==gradeOf(S.turn)&&HEROINES.some(h=>S.met[h.id])){const topF=HEROINES.filter(h=>S.met[h.id]).slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];markSchedDone(gradeOf(S.turn),18);bigEvMark("fireworks"); /* 2.92: 花火大会は夏祭りの週（季節ターン18）の大イベント。夏祭りとは重ねず、どちらか一方だけ */evFireworks(topF,()=>{gameBusy=false;nextTurn()});render();return}
 const ev=scheduledEvent();
-if(ev){__adminNextNo="EV-"+String(turnInYear(S.turn)).padStart(2,"0");render();ev(()=>{bonusEvent(id,()=>{gameBusy=false;nextTurn()})});return}
+if(ev){bigEvMark("sched");__adminNextNo="EV-"+String(turnInYear(S.turn)).padStart(2,"0");render();ev(()=>{bonusEvent(id,()=>{gameBusy=false;nextTurn()})});return}
+if(!bigEvUsed()&&storyEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("story");render();return}
 const roll=Math.random();
 /* 2.82: 週2回選択のためランダムイベント確率は1回あたり約半分（週合計は従来並み、月曜・金曜に分散） */
 if(roll<0.10&&hokkoriEvent(()=>{gameBusy=false;nextTurn()})){render();return}
-if(roll<0.22&&extraEvent(()=>{gameBusy=false;nextTurn()})){render();return}
+if(roll<0.22&&!bigEvUsed()&&extraEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("extra");render();return}
 if(roll<0.25&&secretEvent(()=>{gameBusy=false;nextTurn()})){render();return}
 if(roll<0.47){encounter(id,()=>{gameBusy=false;nextTurn()});render();return}
 if(id==="study"||id==="sport"||id==="rest"||id==="work"){soloCommandResult(id,msgs,()=>{gameBusy=false;nextTurn()});render();return} /* 2.60: 専用イラストの一人場面 */
@@ -848,7 +883,9 @@ const weights={study:["yuki","rin","sakura"],sport:["akari","sakura","rin"],styl
 const pool=weights[cmdId]||["sakura"];
 const hid=pool[rnd(0,pool.length-1)];const h=hero(hid);const first=!S.met[hid];
 S.met[hid]=true;S.lastMeet[hid]=S.turn;
-const line=h.lines[rnd(0,h.lines.length-1)];
+if(!S.flags.encLine||typeof S.flags.encLine!=="object")S.flags.encLine={};
+ let __li=rnd(0,h.lines.length-1);if(h.lines.length>1&&S.flags.encLine[hid]===__li)__li=(__li+1)%h.lines.length;S.flags.encLine[hid]=__li; /* 2.92: 同じ会話を連続で出さない */
+ const line=h.lines[__li];
 const intro=first?"――初めて言葉を交わした。"+h.desc:"";
 setStage(hid,h.name,(intro?intro+"\n":"")+h.short+"「"+line.q+"」","💬 放課後");
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
@@ -869,11 +906,19 @@ function weekEvMark(id){if(!S||!S.flags)return;if(S.flags.weekEvTurn!==S.turn){S
 function schedKey(g,t){return g+"-"+t}
 function schedDone(g,t){return !!(S&&S.flags&&S.flags.schedDone&&S.flags.schedDone[schedKey(g,t)])}
 function markSchedDone(g,t){if(!S||!S.flags)return;if(!S.flags.schedDone||typeof S.flags.schedDone!=="object")S.flags.schedDone={};S.flags.schedDone[schedKey(g,t)]=true}
+/* 2.92: 大イベントの週内重複防止。今週すでに大イベントが出ていたら true */
+function bigEvUsed(){return !!(S&&S.flags&&S.flags.bigEvTurn===S.turn)}
+function bigEvMark(id){if(S&&S.flags){S.flags.bigEvTurn=S.turn;S.flags.bigEvId=id}}
 function hokkoriEvent(done){
 if(!HEROINES.some(h=>S.met[h.id]))return false; /* 2.59: 誰とも出会う前は出さない */
 if(S.flags)S.flags.talk=(S.flags.talk||0)+1;
-const __hokPool=HOKKORI.filter(e=>!weekEvUsed("hok:"+e.id));if(!__hokPool.length)return false; /* 2.89: 今週出たほっこりは除外（全部出尽くしなら出さない） */
-const ev=__hokPool[rnd(0,__hokPool.length-1)];weekEvMark("hok:"+ev.id);__adminNextNo="HK-"+ev.id;
+const __hokMonth=dateLabel(S.turn).month;
+const __hokSeason=e=>!e.months||e.months.includes(__hokMonth); /* 2.92: 季節外れのほっこり（冬に真夏のアイス等）を出さない */
+if(!Array.isArray(S.flags.hokSeen))S.flags.hokSeen=[];
+let __hokPool=HOKKORI.filter(e=>__hokSeason(e)&&!weekEvUsed("hok:"+e.id)&&!S.flags.hokSeen.includes(e.id)); /* 2.92: 一度出たほっこりは一巡するまで出さない（同じ月の繰り返し防止） */
+if(!__hokPool.length){S.flags.hokSeen=S.flags.hokSeen.filter(id=>{const x=HOKKORI.find(y=>y.id===id);return !(x&&__hokSeason(x))});__hokPool=HOKKORI.filter(e=>__hokSeason(e)&&!weekEvUsed("hok:"+e.id)&&!S.flags.hokSeen.includes(e.id))}
+if(!__hokPool.length)return false;
+const ev=__hokPool[rnd(0,__hokPool.length-1)];weekEvMark("hok:"+ev.id);S.flags.hokSeen.push(ev.id);__adminNextNo="HK-"+ev.id;
  const SPOT_BY_HOK={hok_library:"library",hok_ayu:"nakagawa"};visitSpot(SPOT_BY_HOK[ev.id]);
 const metIds=HEROINES.filter(h=>S.met[h.id]).map(h=>h.id);
 const hid=(ev.img&&S.met[ev.img])?ev.img:(metIds.length?metIds[rnd(0,metIds.length-1)]:"sakura");const h=hero(hid);
@@ -1055,6 +1100,7 @@ const t=turnInYear(S.turn);const g=gradeOf(S.turn);
 if((t===2||t===4)&&g!==1)return null;      /* 入学直後の出来事は1年次のみ */
 if((t===45||t===47)&&g!==3)return null;    /* 卒業間際の出来事は3年次のみ */
 if(schedDone(g,t))return null; /* 2.91: 今年もう出た行事は出さない（年に1回） */
+if(t===18&&S.flags.fireworksYear===g){markSchedDone(g,t);return null} /* 2.92: 今年花火大会を見た年は夏祭りを重ねない（旧セーブ対策） */
 const M=scheduledMap();
 const fn=M[t]?M[t]:null;
 if(!fn)return null;
@@ -1064,7 +1110,7 @@ if(fn&&SEASON_INTRO[t]){const intro=SEASON_INTRO[t];return function(done){playNo
 return fn;
 }
 const SEASON_INTRO={
-5:{tag:"🌸 季節の風景・桜の下",scenes:[{who:"　",img:"assets/sakura.webp",text:"――春。黒羽城址公園の桜が、今年も満開になった。"},{who:"　",img:"assets/sakura.webp",text:"花びらが風に舞う。この街の春は、いつもここから始まる気がする。"}]},
+5:{tag:"🌸 季節の風景・桜の下",scenes:[{who:"　",img:"assets/sakura.webp",text:"――春。黒羽城址公園の桜が、今年も満開になった。"},{who:"　",img:"assets/sakura.webp",text:"花びらが風に舞う。黒羽の町の春は、いつもここから始まる気がする。"}]},
 15:{tag:"🌻 季節の風景・夏",scenes:[{who:"　",img:"assets/akari-sea.webp",text:"――夏。那珂川の水面が、強い日差しに光っていた。"},{who:"　",img:"assets/akari-sea.webp",text:"鮎の季節だ。川原のやなの方から、香ばしい匂いが流れてくる。"}]},
 32:{tag:"🍁 季節の風景・紅葉",scenes:[{who:"　",img:"assets/rin-date.webp",text:"――秋。那須神社の参道が、紅葉で赤く染まっていた。"},{who:"　",img:"assets/rin-date.webp",text:"落ち葉を踏む音が、やけに静かに響く。"}]},
 35:{tag:"❄️ 季節の風景・雪の日",scenes:[{who:"　",img:"assets/yuki-winter.webp",text:"――冬。黒羽の町に、静かに雪が降り積もっていた。"},{who:"　",img:"assets/yuki-winter.webp",text:"羽田沼の白鳥たちは、寒くないのだろうか。"}]}
@@ -1646,12 +1692,11 @@ function runContact(h,method,topic){
 }
 /* ---------- 追加イベント（月→好感度→能力値の入れ子条件＋成功率） ---------- */
 function bonusEvent(cmdId,done){
+ /* 2.92: 固定行事の直後に大イベント（特別イベント・レア）を重ねない。小さな出来事だけ */
  if(Math.random()>=0.35){done();return}
  const roll=Math.random();
- if(roll<0.25){if(!hokkoriEvent(done))done();return} /* 2.89: ほっこりが出なかった時も進む（週内出尽くし時の立ち往生防止） */
- if(roll<0.55&&extraEvent(done))return;
- if(roll<0.65&&secretEvent(done))return;
- if(roll<0.85){encounter(cmdId,done);return}
+ if(roll<0.35){if(!hokkoriEvent(done))done();return} /* 2.89: ほっこりが出なかった時も進む（週内出尽くし時の立ち往生防止） */
+ if(roll<0.75){encounter(cmdId,done);return}
  if(S.kuhi&&S.kuhi.length<10&&Math.random()<0.5){kuhiEvent(done,null)}else{localEvent(done,null)}
 }
 function evBlackSwan(done){S.flags.swanDone=true;unlockMem("mem_swan");const h=hero("yuki");
@@ -1673,7 +1718,7 @@ function extraEvent(done){
  const fightH=met.find(h=>S.flags["fight_"+h.id]);
  if(fightH&&!weekEvUsed("makeup:"+fightH.id)){weekEvMark("makeup:"+fightH.id);evMakeup(fightH,done);return true} /* 2.89: 今週すでに出た仲直りは出さない（下の候補へ） */
  const jH=met.filter(h=>relOf(h.id).jealous>=55).sort((a,b)=>relOf(b.id).jealous-relOf(a.id).jealous)[0];
- if(jH&&!weekEvUsed("jealous:"+jH.id)){weekEvMark("jealous:"+jH.id);evJealous(jH,done);return true} /* 2.89: 今週すでに出た嫉妬は出さない（嫉妬度が高い間くり返し出るのを防ぐ） */
+ if(jH&&!weekEvUsed("jealous:"+jH.id)&&(typeof S.flags.jealousLastTurn!=="number"||S.turn-S.flags.jealousLastTurn>=4)){weekEvMark("jealous:"+jH.id);S.flags.jealousLastTurn=S.turn;evJealous(jH,done);return true} /* 2.92: 嫉妬イベントは4週あける（同じ月の繰り返し防止） */ /* 2.89: 今週すでに出た嫉妬は出さない（嫉妬度が高い間くり返し出るのを防ぐ） */
  const cands=[];
  if(!S.flags.umbrellaDone)cands.push({ok:(month===6||month===9),fn:()=>evUmbrella(top,done)});
  cands.push({ok:month>=6&&month<=9&&!S.flags.shelterDone,fn:()=>evRainShelter(top,done)});
@@ -2759,7 +2804,7 @@ scs=applyOpImg(scs,no);
 const __g0=scs[0];if(__g0&&!__g0.img&&!__g0.hero){const __rain=tag&&(tag.indexOf("雨")>=0||tag.indexOf("梅雨")>=0);$("game-img").src=__rain?"assets/scene-rain.webp":(lastStageSrc||"assets/op01.webp");$("game-img-chip").classList.add("hidden")} /* 2.60: 雨の物語は雨の風景から */
 igQueue=scs;igIdx=0;igDone=done||null;igActive=true;const __sk=$("set-skip");if(__sk)__sk.classList.remove("hidden");
 if(ov&&ov.fx){const d0=igDone;igDone=()=>{applyAdminFx(ov.fx);if(d0)d0()}}
-setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const __fh=(scs.find(function(x){return x&&x.hero})||{}).hero||null;igVideoFile=videoForNovel(igTag,__fh);const __gv=$("game-video");if(__gv)__gv.classList.toggle("hidden",!igVideoFile);updateSettingsBadge();setBGM(bgmForNovel(tag));renderNovelInGame();scheduleAutoVideo();
+setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const __fh=(scs.find(function(x){return x&&x.hero})||{}).hero||null;igVideoFile=videoForNovel(igTag,__fh);const __gv=$("game-video");if(__gv)__gv.classList.toggle("hidden",!igVideoFile);updateSettingsBadge();setBGM(bgmForNovel(tag));igVideoAutoDone=false;renderNovelInGame(); /* 2.92: 動画は自動再生せず、つぎへ／画面タップで開始する */
 }
 function renderNovelInGame(){
 stopSpeak();
@@ -2781,22 +2826,21 @@ const ch=$("game-choices");ch.innerHTML="";
 if(sc.choices){ch.classList.remove("hidden");$("game-next").classList.add("hidden");
 sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("game-next").classList.remove("hidden");if(c.effect)c.effect();igIdx++;renderNovelInGame()};ch.appendChild(b)});
 }else{ch.classList.add("hidden");$("game-next").classList.remove("hidden")}
-$("game-next").onclick=()=>{if(typeComplete())return;beep(520,.07);igIdx++;renderNovelInGame()};
-$("game-hint").textContent="タップ／クリックで進む";
+$("game-next").onclick=()=>{if(typeComplete())return;if(tryStartEventVideo())return;beep(520,.07);igIdx++;renderNovelInGame()};
+$("game-hint").textContent=(igVideoFile&&!igVideoAutoDone)?"🎬 タップ／クリックで動画が始まります":"タップ／クリックで進む";
 }
 function finishNovelInGame(){igActive=false;tuberHide("game");__adminCurNo=null;const d=igDone;igDone=null;igQueue=[];$("game-hint").textContent="";const __sk2=$("set-skip");if(__sk2)__sk2.classList.add("hidden");const __gv2=$("game-video");if(__gv2)__gv2.classList.add("hidden");igVideoFile=null;const __gm2=$("game-map");if(__gm2)__gm2.classList.add("hidden");igPlaceQuery=null;updateSettingsBadge();stopSpeak();if(d)d()}
-const __gsEl=$("game-stage");if(__gsEl)__gsEl.addEventListener("click",e=>{if(typeComplete())return;if(!igActive)return;if(e.target.closest("button")||e.target.closest(".choices"))return;if(!$("game-choices").classList.contains("hidden"))return;igIdx++;renderNovelInGame()});
-/* 2.45 仕様変更：動画はボタンに気づかれずスルーされるため、対象シーンに入ったら自動で再生する。
-   1シーン列につき1回だけ。再生が終わる/失敗したら静かに閉じてノベルへ戻る（ボタン手動再生は従来どおり）。 */
-let igVideoAutoDone=false;
-function scheduleAutoVideo(){
- igVideoAutoDone=false;
- if(!igVideoFile)return;
- setTimeout(function(){
-  if(!igActive||!igVideoFile||igVideoAutoDone)return;
-  igVideoAutoDone=true;
-  playEventVideoAuto();
- },1200);
+const __gsEl=$("game-stage");if(__gsEl)__gsEl.addEventListener("click",e=>{if(typeComplete())return;if(!igActive)return;if(e.target.closest("button")||e.target.closest(".choices"))return;if(!$("game-choices").classList.contains("hidden"))return;if(tryStartEventVideo())return;igIdx++;renderNovelInGame()});
+/* 2.92 仕様変更：静止画とナレーションが出てすぐ動画が始まると見辛いため、
+   動画は自動再生しない。「つぎへ」ボタンか画面タップをしてから再生を開始する。
+   1シーン列につき1回だけ。再生が終わる/失敗したら静かに閉じてノベルへ戻る
+   （設定パネルの「動画再生」ボタン手動再生は従来どおり）。 */
+var igVideoAutoDone=false; /* var: 設定パネルの手動再生（ブロック外）とも共有するため */
+function tryStartEventVideo(){
+ if(!igActive||!igVideoFile||igVideoAutoDone)return false;
+ igVideoAutoDone=true;
+ playEventVideoAuto();
+ return true;
 }
 function closeEventVideoAuto(){
  closeSpecial();
@@ -2861,9 +2905,17 @@ function videoForNovel(tag,heroId){
  for(let i=0;i<VIDEO_RULES.length;i++){
   if(t.indexOf(VIDEO_RULES[i][0])>=0){
    const map=VIDEO_RULES[i][1];
-   if(heroId&&map[heroId])return map[heroId];
-   if(map.any)return map.any;
-   return null;
+   const f=(heroId&&map[heroId])?map[heroId]:(map.any||null);
+   if(!f)return null;
+   /* 2.92: 季節外れの動画（冬に夏祭り・花火など）を出さない */
+   if(S&&S.turn){
+    const m=dateLabel(S.turn).month;
+    if(/-summer\.mp4$/.test(f)&&!(m>=6&&m<=8))return null;
+    if(/-winter\.mp4$/.test(f)&&!(m===12||m===1||m===2))return null;
+    if(/-spring\.mp4$/.test(f)&&!(m>=3&&m<=5))return null;
+    if(/-autumn\.mp4$/.test(f)&&!(m>=9&&m<=11))return null;
+   }
+   return f;
   }
  }
  return null;
@@ -2871,6 +2923,7 @@ function videoForNovel(tag,heroId){
 function setVideoNavVisible(on){["btn-video-prev","btn-video-next","btn-video-bgm","btn-video-menu"].forEach(function(id){const b=$(id);if(b)b.style.display=on?"":"none"})}
 function playEventVideo(){
  if(!igVideoFile)return;
+ igVideoAutoDone=true; /* 2.92: 手動で見たら、タップで二度再生しない */
  videoMode="event";setVideoNavVisible(false);
  const v=$("special-video");if(v)v.loop=true;
  videoLoadShow();
@@ -3084,9 +3137,9 @@ function cycleSpeakRate(){const i=SPEAK_RATES.indexOf(speakRate);speakRate=SPEAK
    ・ヒロイン（ヒロインの会話だけ）：キャラ別の高さ（さくら1.15／あかり1.20／
      ゆき1.10／りん1.05）。名前の横の🔊／🔇アイコンと、設定画面の
      「ヒロイン」ボタン（set-speak-hero）がこれ。
-   どちらも既定ONで、それぞれ独立に切り替えられ、設定は保存される。
+   2.92：既定はナレーションOFF・ヒロインON。それぞれ独立に切り替えられ、設定は保存される（保存済みの設定があればそちらを優先）。
    旧キー sakura-memorial-speakauto-v1 はヒロイン用の意味のまま引き継ぐ */
-let speakHero=true,speakNarra=true,lastSpokenKey="";
+let speakHero=true,speakNarra=false,lastSpokenKey=""; /* 2.92: 起動デフォルトはナレーションOFF・ヒロインON */
 try{const __sh=localStorage.getItem("sakura-memorial-speakauto-v1");if(__sh!==null)speakHero=(__sh==="1")}catch(e){}
 try{const __sn=localStorage.getItem("sakura-memorial-speaknarra-v1");if(__sn!==null)speakNarra=(__sn==="1")}catch(e){}
 function speakTextOf(sc,h){return (sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公")}

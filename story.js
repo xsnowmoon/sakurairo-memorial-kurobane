@@ -375,7 +375,7 @@ function nurseSolo(done,lead){
  let pick=null;
  if((month===7||month===8)&&!n.soloImgs.includes("assets/nurse07.webp"))pick="assets/nurse07.webp";
  else if((month===12||month===1||month===2)&&!n.soloImgs.includes("assets/nurse08.webp"))pick="assets/nurse08.webp";
- else pick=["assets/nurse04.webp","assets/nurse06.webp","assets/nurse07.webp","assets/nurse08.webp"].find(u=>!n.soloImgs.includes(u))||null;
+ else pick=["assets/nurse04.webp","assets/nurse06.webp"].find(u=>!n.soloImgs.includes(u))||null; /* 2.92: 浴衣・花火（nurse07）は夏だけ、雪（nurse08）は冬だけ。季節外れに出さない */
  if(!pick)return false;
  n.soloImgs.push(pick);n.solo++;n.aff+=10;
  unlockMem("mem_nurse"+pick.slice(12,14));
