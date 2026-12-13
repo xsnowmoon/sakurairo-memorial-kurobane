@@ -80,6 +80,8 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .dialogue{position:relative;flex:none;background:var(--dialogue-bg);padding:12px 16px 12px;z-index:4;border-top:2px solid var(--sakura)}
 .sysline{margin-top:8px;background:#eaf2fa;border-left:4px solid #2f6fb2;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:700;color:#24507e;line-height:1.6;cursor:pointer}
 .dialogue .who{font-weight:900;color:var(--pink-d);font-size:calc(14px * var(--ts));margin-bottom:4px}
+/* 2.88：ヒロインの名前の横に出す読み上げアイコン（🔊／🔇）。文字だけの小さなボタン */
+.dialogue .who .speak-ico{background:none;border:none;padding:0 0 0 4px;margin:0;font-size:1em;line-height:1;cursor:pointer;vertical-align:middle}
 .dialogue .text{font-size:calc(16.5px * var(--ts));line-height:1.75;min-height:56px;font-weight:500}
 .dialogue .next-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap}
 .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}

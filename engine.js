@@ -568,8 +568,9 @@ if(h&&!sc.img)tuberShow("novel",h.id,sc,$("novel-img"),$("novel-img-chip"));else
 const __ni=$("novel-img");__ni.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void __ni.offsetWidth;__ni.classList.add("motion-"+sc.motion)}
 applyImgMotion(__ni);
 const whoTxt=sc.sys?"【システム】":sc.player?pName():(sc.who||(h?h.name:"　"));
-$("novel-who").textContent=whoTxt;
 $("novel-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
+curSpeakSc=sc;curSpeakH=h;
+renderWho($("novel-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
 autoSpeak("novel",novelIdx,sc,h);typeText($("novel-text"),(sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公"));
 const ch=$("novel-choices");ch.innerHTML="";
 if(sc.choices){ch.classList.remove("hidden");$("novel-next").classList.add("hidden");
@@ -2752,7 +2753,9 @@ if(h&&!sc.img)tuberShow("game",h.id,sc,$("game-img"),$("game-img-chip"));else tu
 const gi=$("game-img");gi.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void gi.offsetWidth;gi.classList.add("motion-"+sc.motion)}
 applyImgMotion(gi);
 const whoTxt=sc.sys?"":sc.player?pName():(sc.who||(h?h.name:"　"));
-$("game-who").textContent=whoTxt;$("game-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
+$("game-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
+curSpeakSc=sc;curSpeakH=h;
+renderWho($("game-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
 autoSpeak("game",igIdx,sc,h);typeText($("game-text"),(sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公"));
 const ch=$("game-choices");ch.innerHTML="";
 if(sc.choices){ch.classList.remove("hidden");$("game-next").classList.add("hidden");
@@ -3053,12 +3056,44 @@ try{const sr=parseFloat(localStorage.getItem("sakura-memorial-speakrate-v1"));if
 function speakRateLabel(){return "速度 ×"+speakRate.toFixed(2).replace(/0$/,"")}
 function refreshSpeakRateBtns(){["set-speak-rate"].forEach(function(id){const b=$(id);if(b)b.textContent=speakRateLabel()})}
 function cycleSpeakRate(){const i=SPEAK_RATES.indexOf(speakRate);speakRate=SPEAK_RATES[(i+1)%SPEAK_RATES.length];try{localStorage.setItem("sakura-memorial-speakrate-v1",String(speakRate))}catch(e){}refreshSpeakRateBtns();refreshSpeakBtns();toast("読み上げ速度 "+speakRateLabel());if(lastSpeakEl&&"speechSynthesis" in window&&speechSynthesis.speaking)speakFrom(lastSpeakEl)}
-let speakAuto=false,lastSpokenKey="";
-try{speakAuto=localStorage.getItem("sakura-memorial-speakauto-v1")==="1"}catch(e){}
+/* 2.88：読み上げは最初から自動でON。保存済みの設定があればそれを優先する
+   （保存が「0」ならOFFのまま、「1」ならON、保存なしならON） */
+let speakAuto=true,lastSpokenKey="";
+try{const __sa=localStorage.getItem("sakura-memorial-speakauto-v1");if(__sa!==null)speakAuto=(__sa==="1")}catch(e){}
 function speakTextOf(sc,h){return (sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公")}
-function autoSpeak(screen,idx,sc,h){if(!speakAuto)return;const t=speakTextOf(sc,h).trim();if(!t)return;const key=screen+":"+idx+":"+t;if(key===lastSpokenKey)return;lastSpokenKey=key;lastSpeakPitch=speakPitchFor(sc,h);speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch)}
+/* 2.88：自動読み上げはヒロインの会話のときだけ。地の文・主人公・システムは読まない */
+function autoSpeak(screen,idx,sc,h){if(!speakAuto)return;if(!h||sc.player||sc.sys)return;const t=speakTextOf(sc,h).trim();if(!t)return;const key=screen+":"+idx+":"+t;if(key===lastSpokenKey)return;lastSpokenKey=key;lastSpeakPitch=speakPitchFor(sc,h);speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch)}
 function refreshSpeakBtns(){["set-speak"].forEach(function(id){const b=$(id);if(b)b.textContent=speakAuto?"🔊 読上ON":"🔇 読上OFF"})}
-function toggleSpeakAuto(elId){speakAuto=!speakAuto;try{localStorage.setItem("sakura-memorial-speakauto-v1",speakAuto?"1":"0")}catch(e){}refreshSpeakBtns();if(speakAuto){toast("読み上げON：文章が自動で読み上げられます");speakFrom(elId)}else{stopSpeak();toast("読み上げOFF")}}
+function toggleSpeakAuto(elId){speakAuto=!speakAuto;try{localStorage.setItem("sakura-memorial-speakauto-v1",speakAuto?"1":"0")}catch(e){}refreshSpeakBtns();refreshSpeakIcons();if(speakAuto){toast("読み上げON：ヒロインの会話が自動で読み上げられます");speakFrom(elId)}else{stopSpeak();toast("読み上げOFF")}}
+/* 2.88：ヒロインの名前の横に出す読み上げアイコン（🔊／🔇）。
+   ヒロインの会話のときだけ出す。押すとON／OFFが切り替わり、設定は保存される */
+let curSpeakSc=null,curSpeakH=null;
+function renderWho(el,whoTxt,isHeroine,sc,h){
+ if(!el)return;
+ el.textContent=whoTxt;
+ if(isHeroine){
+  const b=document.createElement("button");
+  b.type="button";b.className="speak-ico";b.setAttribute("aria-label","読み上げのON／OFF");
+  b.textContent=speakAuto?"🔊":"🔇";
+  b.onclick=function(e){if(e)e.stopPropagation();toggleSpeakIcon()};
+  el.appendChild(b);
+ }
+}
+function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=speakAuto?"🔊":"🔇"})}
+function toggleSpeakIcon(){
+ speakAuto=!speakAuto;
+ try{localStorage.setItem("sakura-memorial-speakauto-v1",speakAuto?"1":"0")}catch(e){}
+ refreshSpeakBtns();refreshSpeakIcons();
+ if(speakAuto){
+  toast("読み上げON：ヒロインの会話が自動で読み上げられます");
+  /* 今のヒロインのセリフから読み直す（地の文・主人公の場面では何も読まない） */
+  if(curSpeakSc&&curSpeakH&&!curSpeakSc.player&&!curSpeakSc.sys){
+   lastSpeakPitch=speakPitchFor(curSpeakSc,curSpeakH);
+   const t=speakTextOf(curSpeakSc,curSpeakH).trim();
+   if(t)speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch);
+  }
+ }else{stopSpeak();toast("読み上げOFF")}
+}
 function speakFrom(elId){lastSpeakEl=elId;
  const el=$(elId);if(!el)return;
  if(typeof typeComplete==="function")typeComplete();
@@ -3067,7 +3102,7 @@ function speakFrom(elId){lastSpeakEl=elId;
 }
 if($("set-speak"))$("set-speak").onclick=function(){toggleSpeakAuto($("screen-novel").classList.contains("hidden")?"game-text":"novel-text")};
 if($("set-speak-rate"))$("set-speak-rate").onclick=function(){cycleSpeakRate()};
-refreshSpeakRateBtns();
+refreshSpeakBtns();refreshSpeakRateBtns();
 /* 2.32 1枚絵モーション（ケン・バーンズ）ON/OFF：既定ON、設定は保存 */
 let kbOn=true;
 try{kbOn=localStorage.getItem("sakura-memorial-kb-v1")!=="0"}catch(e){}
