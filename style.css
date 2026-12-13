@@ -97,6 +97,22 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .params-card{padding:14px}
 
 @media(max-width:700px){#screen-game .stage-imgwrap{height:min(38vh,380px)}.side-col{flex-direction:column}.cmd{font-size:14px;min-height:46px;padding:7px 2px;gap:4px}.cmd .ic{font-size:18px}.sys-under{gap:6px}.sys-cmd{flex-direction:column;gap:1px;font-size:11.5px;min-height:48px;padding:5px 1px}.sys-cmd .ic{font-size:17px}} /* 2.82: スマホ幅でも枠からはみ出さない（システムはアイコン上・名前下） */
+/* 2.85: スマホ（≤640px）だけのはみ出し修正。実機報告：選択ボタンと
+   システムボタンが画面右にはみ出していた。原因は (1)選択ボタンが
+   文字サイズ設定（--ts）で膨らむと一番長い「ボランティア／身だ
+   しなみ」が1列の幅を超える (2)システムボタンが5列のままだった。
+   対策：選択は3列のまま文字を13px固定・余白を詰めて1列に収め、
+   システムは3列（3＋2の2段）にする。PC（≥1000pxは4列）・
+   タブレット（641〜999pxは3列）はこのブロックの外なので不変 */
+@media(max-width:640px){
+.wrap{padding:12px 10px 40px} /* 横余白を14px→10pxにしてボタンの幅を稼ぐ */
+#screen-game .cmd-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+#screen-game .cmd-grid .cmd{font-size:13px;min-height:44px;padding:7px 2px;gap:4px;overflow:hidden}
+#screen-game .cmd-grid .cmd .ic{font-size:16px;flex:none}
+.sys-under{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;min-width:0} /* 5列→3列（3＋2の2段） */
+.sys-cmd{font-size:11px;min-height:44px;padding:5px 1px}
+.sys-cmd .ic{font-size:16px}
+}
 .bar{height:12px;border-radius:99px;background:var(--pink-l);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--pink);transition:width .5s}
 .bar.blue i{background:#4a86c5}.bar.green i{background:var(--green)}.bar.gold i{background:var(--gold)}.bar.red i{background:var(--red)}.bar.purple i{background:#8b6cc9}.bar.teal i{background:#2a9d8f}.bar.brown i{background:#a9713f}
