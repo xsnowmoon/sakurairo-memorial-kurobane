@@ -43,7 +43,7 @@ function clamp(v){return Math.max(0,Math.min(100,Math.round(v)))}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function hero(id){return HEROINES.find(h=>h.id===id)}
 /* ---------- heroine image variants ---------- */
-const VARIANT_LABELS={normal:"通常・制服",smile:"笑顔",shy:"照れ・夕方の桜",date:"私服・デート",yukata:"浴衣・夏祭り",gyouji:"行事・体育祭",gym:"体操着・体育祭",club:"部活・夏服",winter:"冬服・クリスマス",ski:"スキー・雪山",pool:"プールサイド・夏",sea:"海辺・夏",sick:"看病・病気",planet:"プラネタリウム・水族館",grad:"卒業式",ending:"エンディング・桜の下"};
+const VARIANT_LABELS={normal:"通常・制服",smile:"笑顔",shy:"照れ・夕方の桜",date:"私服・デート","casual-spring":"私服・春","casual-summer":"私服・夏","casual-autumn":"私服・秋","casual-winter":"私服・冬",yukata:"浴衣・夏祭り",gyouji:"行事・体育祭",gym:"体操着・体育祭",club:"部活・夏服",winter:"冬服・クリスマス",ski:"スキー・雪山",pool:"プールサイド・夏",sea:"海辺・夏",sick:"看病・病気",planet:"プラネタリウム・水族館",grad:"卒業式",ending:"エンディング・桜の下"};
 function heroVariants(h){return h.imgs?(h.order||Object.keys(h.imgs)):["normal"]}
 function heroImgBy(h,variant){if(h.imgs&&variant&&h.imgs[variant])return h.imgs[variant];if(h.imgs&&variant==="pool"&&h.imgs.sea)return h.imgs.sea;if(h.imgs)return h.imgs.normal;return h.img}
 let lastStageSrc="";
@@ -57,6 +57,10 @@ function variantSeasonOk(v){
  if(v==="pool")return m>=6&&m<=8;
  if(v==="club")return m>=6&&m<=9; /* 部活・夏服 */
  if(v==="winter"||v==="ski")return m===12||m===1||m===2;
+ if(v==="casual-spring")return m>=3&&m<=5;
+ if(v==="casual-summer")return m>=6&&m<=8;
+ if(v==="casual-autumn")return m>=9&&m<=11;
+ if(v==="casual-winter")return m===12||m===1||m===2;
  if(v==="grad"||v==="ending")return !!S.ended||(gradeOf(S.turn)===3&&turnInYear(S.turn)>=45);
  return true;
 }
@@ -73,6 +77,11 @@ function pickVariant(hid,preferred){
  if(vars.length<=1)return "normal";
  if(!S)return (preferred&&vars.includes(preferred))?preferred:"normal";
  if(!S.picCursor)S.picCursor={};
+ if(preferred==="date"){
+  const m=dateLabel(S.turn).month;
+  const cv="casual-"+(m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter");
+  if(vars.includes(cv)){S.picCursor[hid]=vars.indexOf(cv)+1;return cv}
+ }
  if(preferred&&vars.includes(preferred)){
   if(variantSeasonOk(preferred)){S.picCursor[hid]=vars.indexOf(preferred)+1;return preferred}
   const sub=seasonalSubstitute(preferred);
@@ -114,6 +123,7 @@ function applyImgMotion(imgEl){
 }
 function applyStageImg(imgEl,chipEl,hid,variant){
  const h=hero(hid);const src=heroImgBy(h,variant);
+ if(variant&&variant.indexOf("casual-")===0&&typeof unlockMem==="function")unlockMem("mem_casual_"+hid+"_"+variant.slice(7));
  imgEl.src=src;lastStageSrc=src;
  if(chipEl){const vars=heroVariants(h);const n=Math.max(0,vars.indexOf(variant))+1;
   chipEl.textContent=vars.length>1?("📷 "+h.short+" "+n+"/"+vars.length+"・"+(VARIANT_LABELS[variant]||variant)):("📷 "+h.short+" 1/1・通常");
@@ -876,7 +886,7 @@ $("game-tag").textContent=tag||"桜丘黒羽学園";
 $("game-choices").classList.add("hidden");$("game-next").classList.add("hidden");
 }
 function startGame(msg){show("screen-game");render();
-["assets/sakura-smile.webp","assets/sakura-shy.webp","assets/sakura-date.webp","assets/sakura-yukata.webp","assets/sakura-gyouji.webp","assets/sakura-club.webp","assets/sakura-winter.webp","assets/sakura-ski.webp","assets/sakura-sick.webp","assets/sakura-planet.webp","assets/sakura-grad.webp","assets/sakura-ending.webp","assets/akari-smile.webp","assets/akari-shy.webp","assets/akari-date.webp","assets/akari-yukata.webp","assets/akari-gyouji.webp","assets/akari-club.webp","assets/akari-winter.webp","assets/akari-ski.webp","assets/akari-grad.webp","assets/akari-ending.webp","assets/yuki-smile.webp","assets/yuki-shy.webp","assets/yuki-date.webp","assets/yuki-yukata.webp","assets/yuki-gyouji.webp","assets/yuki-club.webp","assets/yuki-winter.webp","assets/yuki-grad.webp","assets/yuki-ending.webp","assets/rin-smile.webp","assets/rin-shy.webp","assets/rin-date.webp","assets/rin-yukata.webp","assets/rin-gyouji.webp","assets/rin-club.webp","assets/rin-winter.webp","assets/rin-grad.webp","assets/rin-ending.webp","assets/sakura-gym.webp","assets/akari-gym.webp","assets/yuki-gym.webp","assets/rin-gym.webp","assets/akari-planet.webp","assets/yuki-planet.webp","assets/rin-planet.webp","assets/yuki-ski.webp","assets/sakura-sea.webp","assets/akari-sick.webp","assets/akari-sea.webp","assets/yuki-sick.webp","assets/yuki-sea.webp","assets/rin-ski.webp","assets/rin-sick.webp","assets/rin-sea.webp"].forEach(src=>{const im=new Image();im.src=src});
+["assets/sakura-smile.webp","assets/sakura-shy.webp","assets/sakura-date.webp","assets/sakura-yukata.webp","assets/sakura-gyouji.webp","assets/sakura-club.webp","assets/sakura-winter.webp","assets/sakura-ski.webp","assets/sakura-sick.webp","assets/sakura-planet.webp","assets/sakura-grad.webp","assets/sakura-ending.webp","assets/akari-smile.webp","assets/akari-shy.webp","assets/akari-date.webp","assets/akari-yukata.webp","assets/akari-gyouji.webp","assets/akari-club.webp","assets/akari-winter.webp","assets/akari-ski.webp","assets/akari-grad.webp","assets/akari-ending.webp","assets/yuki-smile.webp","assets/yuki-shy.webp","assets/yuki-date.webp","assets/yuki-yukata.webp","assets/yuki-gyouji.webp","assets/yuki-club.webp","assets/yuki-winter.webp","assets/yuki-grad.webp","assets/yuki-ending.webp","assets/rin-smile.webp","assets/rin-shy.webp","assets/rin-date.webp","assets/rin-yukata.webp","assets/rin-gyouji.webp","assets/rin-club.webp","assets/rin-winter.webp","assets/rin-grad.webp","assets/rin-ending.webp","assets/sakura-gym.webp","assets/akari-gym.webp","assets/yuki-gym.webp","assets/rin-gym.webp","assets/akari-planet.webp","assets/yuki-planet.webp","assets/rin-planet.webp","assets/yuki-ski.webp","assets/sakura-sea.webp","assets/akari-sick.webp","assets/akari-sea.webp","assets/yuki-sick.webp","assets/yuki-sea.webp","assets/rin-ski.webp","assets/rin-sick.webp","assets/rin-sea.webp","assets/sakura-casual-spring.webp","assets/sakura-casual-summer.webp","assets/sakura-casual-autumn.webp","assets/sakura-casual-winter.webp","assets/akari-casual-spring.webp","assets/akari-casual-summer.webp","assets/akari-casual-autumn.webp","assets/akari-casual-winter.webp","assets/yuki-casual-spring.webp","assets/yuki-casual-summer.webp","assets/yuki-casual-autumn.webp","assets/yuki-casual-winter.webp","assets/rin-casual-spring.webp","assets/rin-casual-summer.webp","assets/rin-casual-autumn.webp","assets/rin-casual-winter.webp"].forEach(src=>{const im=new Image();im.src=src});
 setStage("sakura",msg?"　":"桜井 さくら",msg||"さくら「今年もよろしくね、"+pCall("sakura")+"！」","🌸 桜丘黒羽学園・教室","normal")}
 
 /* ================= PROFILE ================= */
