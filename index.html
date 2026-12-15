@@ -28,7 +28,7 @@
 </script>
 <script>
 /* 2.63 自動バージョンチェック：開く時にサーバーの version.txt と比べ、新しければ ?r= で読み直す */
-(function(){var MY="202612150293";try{
+(function(){var MY="202612150294";try{
  if(location.protocol==="file:")return;
  fetch("version.txt",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
   var sv=(t||"").trim();
@@ -63,7 +63,7 @@
 <title>桜色メモリアル 〜ときめき学園物語〜</title>
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?b=202612150293">
+<link rel="stylesheet" href="style.css?b=202612150294">
 
 </head>
 <body>
@@ -83,7 +83,7 @@
       <button class="btn" id="btn-pilgrim">⛩ 聖地巡礼（観光案内）</button>
       <button class="btn" id="btn-to-title2">トップページへ進む</button>
     </div>
-    <p class="sub" style="margin-top:16px"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261215.2.93</p>
+    <p class="sub" style="margin-top:16px"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261215.2.94</p>
   </div>
 </main>
 
@@ -128,7 +128,7 @@
       <span id="vol-label" style="min-width:46px;text-align:right;font-size:14px">50%</span>
     </div>
     <div style="text-align:center;margin-top:10px;font-size:14px">🎵 主題歌は <a href="https://youtu.be/_cBvtVPp7q0" target="_blank" rel="noopener" style="color:var(--pink-d);font-weight:900">YouTube</a> でも公開中</div>
-    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261215.2.93</div>
+    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261215.2.94</div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" id="btn-qr" style="min-height:44px">📱 お友達紹介QR</button><button type="button" class="btn" id="btn-cm" style="min-height:44px">🎬 おまけ動画</button><button type="button" class="btn" id="btn-about-open" style="min-height:44px">ℹ️ 作品情報</button></div>
   </div>
   <div class="card hidden" id="howto-card" style="margin-top:14px">
@@ -360,7 +360,7 @@
 <!-- ================= PROLOGUE / NOVEL ================= -->
 <main class="wrap hidden" id="screen-novel">
   <div class="stage" id="novel-stage">
-    <div class="stage-imgwrap"><img class="bgimg" id="novel-img" src="assets/sakura.webp" alt=""><div class="tuber hidden" id="novel-tuber" aria-hidden="true"><img id="novel-tuber-base" alt=""><img id="novel-tuber-full" class="tuber-full" alt=""><img id="novel-tuber-expr" class="tuber-patch" alt=""><img id="novel-tuber-blush" class="tuber-patch" alt=""><img id="novel-tuber-mouthSmile" class="tuber-patch" alt=""><img id="novel-tuber-mouthS" class="tuber-patch" alt=""><img id="novel-tuber-eyes" class="tuber-patch" alt=""></div></div>
+    <div class="stage-imgwrap"><img class="bgimg" id="novel-img" src="assets/sakura.webp" alt=""><div class="tuber hidden" id="novel-tuber" aria-hidden="true"><img id="novel-tuber-base" alt=""><img id="novel-tuber-full" class="tuber-full" alt=""><img id="novel-tuber-full2" class="tuber-full" alt=""><img id="novel-tuber-expr" class="tuber-patch" alt=""><img id="novel-tuber-blush" class="tuber-patch" alt=""><img id="novel-tuber-mouthSmile" class="tuber-patch" alt=""><img id="novel-tuber-mouthS" class="tuber-patch" alt=""><img id="novel-tuber-eyes" class="tuber-patch" alt=""></div></div>
     <div class="scene-tag" id="novel-tag">プロローグ</div>
     <div class="img-chip hidden" id="novel-img-chip"></div>
     <div class="dialogue">
@@ -411,7 +411,7 @@
   <div class="game-grid">
     <section class="stage-col">
       <div class="stage" id="game-stage">
-        <div class="stage-imgwrap"><img class="bgimg" id="game-img" src="assets/sakura.webp" alt=""><div class="tuber hidden" id="game-tuber" aria-hidden="true"><img id="game-tuber-base" alt=""><img id="game-tuber-full" class="tuber-full" alt=""><img id="game-tuber-expr" class="tuber-patch" alt=""><img id="game-tuber-blush" class="tuber-patch" alt=""><img id="game-tuber-mouthSmile" class="tuber-patch" alt=""><img id="game-tuber-mouthS" class="tuber-patch" alt=""><img id="game-tuber-eyes" class="tuber-patch" alt=""></div></div>
+        <div class="stage-imgwrap"><img class="bgimg" id="game-img" src="assets/sakura.webp" alt=""><div class="tuber hidden" id="game-tuber" aria-hidden="true"><img id="game-tuber-base" alt=""><img id="game-tuber-full" class="tuber-full" alt=""><img id="game-tuber-full2" class="tuber-full" alt=""><img id="game-tuber-expr" class="tuber-patch" alt=""><img id="game-tuber-blush" class="tuber-patch" alt=""><img id="game-tuber-mouthSmile" class="tuber-patch" alt=""><img id="game-tuber-mouthS" class="tuber-patch" alt=""><img id="game-tuber-eyes" class="tuber-patch" alt=""></div></div>
         <div class="scene-tag" id="game-tag">桜丘黒羽学園</div>
         <div class="img-chip" id="game-img-chip">📷 さくら 1/15・通常</div>
         <div class="dialogue">
@@ -743,9 +743,9 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="data.js?b=202612150293"></script>
-<script src="story.js?b=202612150293"></script>
-<script src="engine.js?b=202612150293"></script>
+<script src="data.js?b=202612150294"></script>
+<script src="story.js?b=202612150294"></script>
+<script src="engine.js?b=202612150294"></script>
 <script>
 /* 2.47: 紹介文の数字はデータから自動表示（追加・変更しても書き換え不要にする） */
 (function(){

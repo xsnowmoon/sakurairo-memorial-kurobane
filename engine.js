@@ -130,7 +130,7 @@ function applyStageImg(imgEl,chipEl,hid,variant){
    まばたきは約3.4秒ごとに目閉じパッチを一瞬表示する。呼吸の揺れはCSS。 */
 let tuberCur={prefix:null,hero:null,expr:"normal"};
 let tuberMouth=0,tuberLipTimer=null,tuberBlinkTimer=null,tuberBlinking=false;
-function tuberEls(prefix){return{base:$(prefix+"-tuber-base"),expr:$(prefix+"-tuber-expr"),blush:$(prefix+"-tuber-blush"),mouthSmile:$(prefix+"-tuber-mouthSmile"),mouthS:$(prefix+"-tuber-mouthS"),eyes:$(prefix+"-tuber-eyes"),full:$(prefix+"-tuber-full"),wrap:$(prefix+"-tuber")}}
+function tuberEls(prefix){return{base:$(prefix+"-tuber-base"),expr:$(prefix+"-tuber-expr"),blush:$(prefix+"-tuber-blush"),mouthSmile:$(prefix+"-tuber-mouthSmile"),mouthS:$(prefix+"-tuber-mouthS"),eyes:$(prefix+"-tuber-eyes"),full:$(prefix+"-tuber-full"),full2:$(prefix+"-tuber-full2"),wrap:$(prefix+"-tuber")}}
 function tuberExprFor(sc){
  const v=sc&&sc.variant||"";
  if(v==="smile")return "smile";
@@ -142,10 +142,11 @@ function tuberExprFor(sc){
 function tuberApplyFace(){
  const els=tuberEls(tuberCur.prefix);if(!els.wrap||!tuberCur.hero)return;
  if(tuberCur.hero==="sakura"&&tuberExprOn&&els.full){
-  if(tuberSceneKey==="smile"){
+  if(tuberSceneKey==="smile"&&["smile","blink","mouth"].indexOf(tuberFullKey)>=0){
+   const act=tuberActiveFull(els);
    const k=tuberMouth?"mouth":(tuberBlinking?"blink":"smile");
-   if(els.full.dataset.key!==k){els.full.dataset.key=k;els.full.src=tuberFullSrc(k)}
-   els.full.style.transition="none";els.full.style.opacity=1;
+   if(act.dataset.key!==k){act.dataset.key=k;act.src=tuberFullSrc(k);tuberFullKey=k}
+   act.style.transition="none";act.style.opacity=1;
   }
   return;
  }
@@ -208,14 +209,24 @@ function tuberSceneExpr(sc){
 }
 function tuberFullSrc(key){return "tuber-sakura/"+key+".webp"}
 Object.keys(SAKURA_EXPR_LABEL).concat(["blink","mouth"]).forEach(function(k){const im=new Image();im.src=tuberFullSrc(k)});
+function tuberActiveFull(els){
+ return els.wrap&&els.wrap.dataset.fullActive==="2"&&els.full2?els.full2:els.full;
+}
 function tuberSetFull(key,fade){
  const els=tuberEls(tuberCur.prefix);if(!els.full)return;
- tuberFullKey=key;
- if(els.full.dataset.key!==key){
-  els.full.dataset.key=key;els.full.src=tuberFullSrc(key);
+ const cur=tuberActiveFull(els);
+ if(cur&&cur.dataset.key===key&&cur.style.opacity==="1"){tuberFullKey=key;return}
+ const nxt=(cur===els.full&&els.full2)?els.full2:els.full;
+ nxt.dataset.key=key;nxt.src=tuberFullSrc(key);
+ nxt.style.transition=fade?"opacity .45s ease-in-out":"none";
+ void nxt.offsetWidth;
+ nxt.style.opacity=1;
+ if(cur&&cur!==nxt){
+  cur.style.transition=fade?"opacity .45s ease-in-out":"none";
+  cur.style.opacity=0;
  }
- els.full.style.transition=fade?"opacity .45s ease-in-out":"none";
- els.full.style.opacity=1;
+ if(els.wrap)els.wrap.dataset.fullActive=(nxt===els.full2)?"2":"1";
+ tuberFullKey=key;
 }
 function tuberGestureStop(){
  if(tuberGestureTimer){clearInterval(tuberGestureTimer);tuberGestureTimer=null}
@@ -252,6 +263,8 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   els.wrap.style.aspectRatio="2/3";
   els.full.style.transition="none";els.full.style.opacity=0;
   els.full.dataset.key="neutral";els.full.src=tuberFullSrc("neutral");
+  if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0;els.full2.dataset.key=""}
+  els.wrap.dataset.fullActive="1";tuberFullKey="neutral";
   const target=tuberSceneKey;
   setTimeout(function(){
    if(tuberCur.hero==="sakura"&&tuberSceneKey===target)tuberSetFull(target,true);
@@ -261,6 +274,7 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  }else{
   tuberSceneKey=null;
   if(els.full)els.full.style.opacity=0;
+  if(els.full2)els.full2.style.opacity=0;
   tuberApplyFace();
  }
  els.wrap.classList.remove("hidden");
@@ -269,7 +283,8 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  if(!tuberBlinkTimer)tuberBlinkTimer=setInterval(function(){
   if(!tuberCur.hero)return;const e=tuberEls(tuberCur.prefix);if(!e.eyes)return;
   tuberBlinking=true;tuberApplyFace();
-  e.eyes.style.opacity=1;setTimeout(function(){tuberBlinking=false;if(e.eyes)e.eyes.style.opacity=0;tuberApplyFace()},140);
+  if(!(tuberCur.hero==="sakura"&&tuberExprOn))e.eyes.style.opacity=1;
+  setTimeout(function(){tuberBlinking=false;if(e.eyes)e.eyes.style.opacity=0;tuberApplyFace()},140);
  },3400);
 }
 function tuberHide(prefix){
