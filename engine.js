@@ -121,9 +121,17 @@ function applyImgMotion(imgEl){
   if(tr&&kbOn){imgEl.classList.remove("trans-black","trans-fog");void imgEl.offsetWidth;imgEl.classList.add(tr);setTimeout(()=>{imgEl.classList.remove(tr)},tr==="trans-black"?1750:2550)}
  }
 }
+/* 3.09: 私服の思い出は「表示されたら解放」ではなく、デートが成立した時だけ解放する。
+   以前は applyStageImg で解放していたため、誘いを断られた場面や私服姿が出る通常イベントでも
+   解放され、逆に天文館・海・プール等のデート（私服以外の絵）では解放されなかった */
+function unlockCasualMem(hid){
+ if(!S||typeof unlockMem!=="function")return;
+ const m=dateLabel(S.turn).month;
+ const season=(m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter";
+ unlockMem("mem_casual_"+hid+"_"+season);
+}
 function applyStageImg(imgEl,chipEl,hid,variant){
  const h=hero(hid);const src=heroImgBy(h,variant);
- if(variant&&variant.indexOf("casual-")===0&&typeof unlockMem==="function")unlockMem("mem_casual_"+hid+"_"+variant.slice(7));
  imgEl.src=src;lastStageSrc=src;
  if(chipEl){const vars=heroVariants(h);const n=Math.max(0,vars.indexOf(variant))+1;
   chipEl.textContent=vars.length>1?("📷 "+h.short+" "+n+"/"+vars.length+"・"+(VARIANT_LABELS[variant]||variant)):("📷 "+h.short+" 1/1・通常");
@@ -949,7 +957,7 @@ function doubleDateScenes(h,p,dv){dv=dv||"date";
   both:{sakura:"三人とも笑顔で、いい一日だったね！",akari:"三人とも大満足！最高のダブルデートだったね！",yuki:"…三人とも、笑っていましたね。いい一日でした",rin:"三人とも満足ね。…ふふ、いい一日だったわ"},
   other:{sakura:"…今日は"+o.short+"ちゃんのこと、よく見てたね。…次は私だけ見てね",akari:"…今日は"+o.short+"に取られた気分。次は私が勝つから！",yuki:"…今日は"+o.short+"さんが主役でしたね。…次は、私も…",rin:"…今日は"+o.short+"に譲ったわ。次は私だけを見てちょうだい"}};
  return [
-  {hero:h.id,duo:o.id,who:"　",variant:dv,duoVariant:dv,enter:()=>{unlockMem("mem_double_date");if(hana)unlockAch("ryoute_hana")},text:"待ち合わせ場所には、"+h.name+"だけでなく、"+o.name+"もいた。今日は三人で回るダブルデートになった。"+(hana?"――両手に花。周りの視線が、少しだけ痛い。":"")},
+  {hero:h.id,duo:o.id,who:"　",variant:dv,duoVariant:dv,enter:()=>{unlockMem("mem_double_date");unlockCasualMem(h.id);unlockCasualMem(o.id);if(hana)unlockAch("ryoute_hana")},text:"待ち合わせ場所には、"+h.name+"だけでなく、"+o.name+"もいた。今日は三人で回るダブルデートになった。"+(hana?"――両手に花。周りの視線が、少しだけ痛い。":"")},
   {hero:h.id,duo:o.id,who:o.name,variant:dv,duoVariant:dv,text:join[o.id]},
   {hero:h.id,duo:o.id,who:o.name,variant:dv,duoVariant:dv,text:fun[o.id]},
   {hero:h.id,duo:o.id,who:"　",variant:dv,duoVariant:dv,text:p.name+"を三人で回る。どちらの隣を歩く？",choices:[
@@ -977,7 +985,7 @@ function groupOutingScenes(h,p,dv){dv=dv||"date";
   rin:"ふふ、全員揃うと華やかね。今日は私が仕切るわ"};
  const closing={hero:h.id,who:h.name,variant:"smile",text:""};
  const scenes=[
-  {hero:h.id,group:ids,who:"　",variant:dv,duoVariant:dv,enter:()=>{S.lastGroupTurn=S.turn;unlockMem("mem_group_outing");if(ids.length>=4)unlockAch("group_all")},text:"待ち合わせ場所には、"+members.map(x=>x.name).join("、")+"が勢揃いしていた。今日はデートというより、みんなでお出かけの日になった。"}
+  {hero:h.id,group:ids,who:"　",variant:dv,duoVariant:dv,enter:()=>{S.lastGroupTurn=S.turn;unlockMem("mem_group_outing");ids.forEach(id=>unlockCasualMem(id));if(ids.length>=4)unlockAch("group_all")},text:"待ち合わせ場所には、"+members.map(x=>x.name).join("、")+"が勢揃いしていた。今日はデートというより、みんなでお出かけの日になった。"}
  ];
  members.filter(x=>x.id!==h.id).forEach(x=>{
   scenes.push({hero:h.id,group:ids,who:x.name,variant:dv,duoVariant:dv,text:lines[x.id]});
@@ -1188,6 +1196,7 @@ setStage(h.id,"　","何を渡そう？（プレゼント代800円）"+h.short+"
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 GIFTS.forEach(g=>{const b=document.createElement("button");b.textContent=g.name;
 b.onclick=()=>{ch.classList.add("hidden");runGift(h,g)};ch.appendChild(b)});
+const cancel=document.createElement("button");cancel.textContent="やっぱりやめる";cancel.onclick=()=>{ch.classList.add("hidden");gameBusy=false;setStage(null,"　","プレゼントはまた今度にしよう。","📅 "+dateLabel(S.turn).text)};ch.appendChild(cancel); /* 3.09: 品物を選ぶ画面でもやめられるように */
 }
 function runGift(h,g){
 const giftCost=800;if(S.money<giftCost){toast("お金が足りない！（プレゼント代 "+giftCost+"円／所持 "+S.money+"円）バイトで稼ごう");gameBusy=false;setStage(h.id,"　","財布の中身が足りなかった…。バイトで稼いでからにしよう。","💸 お金不足");return}S.money-=giftCost;
@@ -1910,6 +1919,7 @@ const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 const month=dateLabel(S.turn).month;const summer=month>=6&&month<=8;
 PLACES.filter(p=>((p.id!=="sea"&&p.id!=="pool"&&p.id!=="river")||summer)&&(p.id!=="room"||(S.aff[h.id]>=60&&relOf(h.id).close>=35))).forEach(p=>{const b=document.createElement("button");b.textContent=p.name+"｜"+p.desc+"（"+dateCost(p.id)+"円）";
 b.onclick=()=>{ch.classList.add("hidden");runDate(h,p)};ch.appendChild(b)});
+const cancel=document.createElement("button");cancel.textContent="やっぱりやめる";cancel.onclick=()=>{ch.classList.add("hidden");gameBusy=false;setStage(null,"　","デートはまた今度にしよう。","📅 "+dateLabel(S.turn).text)};ch.appendChild(cancel); /* 3.09: 行き先を選ぶ画面でもやめられるように */
 }
 function runDate(h,p){
 const r=relOf(h.id);const cost=dateCost(p.id);
@@ -1936,7 +1946,7 @@ pushHistory(h.id,"date",p.name+"デート");
  const SPOT_BY_PLACE={park:"joseki",library:"library",museum:"basho_yakata",river:"nakagawa"};visitSpot(SPOT_BY_PLACE[p.id]);
 if(p.id==="room"){
  const delta=6;S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:4,close:6}); /* 2.82: 週2回選択に合わせ約半分 */
- unlockMem("mem_room");unlockAch("room");
+ unlockMem("mem_room");unlockAch("room");unlockCasualMem(h.id);
  addLog("お部屋デートに"+h.short+"を招いた（好感度+"+delta+"、信頼・親密アップ、"+cost+"円）");chime();
  const cookOk=S.skills.ryouri+rnd(-10,10)>=45;
  playNovel([
@@ -1952,7 +1962,7 @@ if(p.id==="room"){
 if(p.id==="tenmonkan"){ /* 2.76 ふれあいの丘天文館：ヒロインごとの星空デート（文字だけ） */
  const delta=liked?7:5;
  S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:3,close:4}); /* 2.82: 約半分 */
- unlockMem("mem_tenmonkan_"+h.id);
+ unlockMem("mem_tenmonkan_"+h.id);unlockCasualMem(h.id);
  addLog("ふれあいの丘天文館へ"+h.short+"と星空デート（好感度+"+delta+"、"+cost+"円）");chime();
  const TM={
  sakura:[
@@ -1985,7 +1995,7 @@ if(p.id==="tenmonkan"){ /* 2.76 ふれあいの丘天文館：ヒロインごと
 }
 const delta=liked?7:4;
 S.aff[h.id]=clamp(S.aff[h.id]+delta);addRel(h.id,{trust:2,close:4}); /* 2.82: 約半分 */
-addLog(p.name+"へ"+h.short+"とデート（好感度+"+delta+"、"+cost+"円）");chime();
+addLog(p.name+"へ"+h.short+"とデート（好感度+"+delta+"、"+cost+"円）");chime();unlockCasualMem(h.id);
 const dv=p.id==="sea"?"sea":p.id==="pool"?"pool":p.id==="river"?"sea":p.id==="planetarium"?"planet":"date";
 playNovel([
 {hero:h.id,who:"　",variant:dv,text:"日曜日。待ち合わせ場所に、少しおしゃれした"+h.name+"が現れた。"},
@@ -2089,6 +2099,7 @@ function pickContactTopic(h,method){
  setStage(h.id,"　",method==="tel"?"電話がつながった。何を話そう？":"メールを書いている。何を送ろう？","📱 電話・メール");
  const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
  CONTACT_TOPICS.forEach(t=>{const b=document.createElement("button");b.textContent=t.name;b.onclick=()=>{ch.classList.add("hidden");runContact(h,method,t)};ch.appendChild(b)});
+ contactCancel(ch); /* 3.09: 話題を選ぶ画面でもやめられるように */
 }
 function runContact(h,method,topic){
  if(S.flags)S.flags.talk=(S.flags.talk||0)+1;
