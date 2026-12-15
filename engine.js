@@ -129,8 +129,8 @@ function applyStageImg(imgEl,chipEl,hid,variant){
    驚きはセリフの「！？」「えっ」から判定する。それ以外は通常。
    まばたきは約3.4秒ごとに目閉じパッチを一瞬表示する。呼吸の揺れはCSS。 */
 let tuberCur={prefix:null,hero:null,expr:"normal"};
-let tuberMouth=0,tuberLipTimer=null,tuberBlinkTimer=null;
-function tuberEls(prefix){return{base:$(prefix+"-tuber-base"),expr:$(prefix+"-tuber-expr"),blush:$(prefix+"-tuber-blush"),mouthSmile:$(prefix+"-tuber-mouthSmile"),mouthS:$(prefix+"-tuber-mouthS"),eyes:$(prefix+"-tuber-eyes"),wrap:$(prefix+"-tuber")}}
+let tuberMouth=0,tuberLipTimer=null,tuberBlinkTimer=null,tuberBlinking=false;
+function tuberEls(prefix){return{base:$(prefix+"-tuber-base"),expr:$(prefix+"-tuber-expr"),blush:$(prefix+"-tuber-blush"),mouthSmile:$(prefix+"-tuber-mouthSmile"),mouthS:$(prefix+"-tuber-mouthS"),eyes:$(prefix+"-tuber-eyes"),full:$(prefix+"-tuber-full"),wrap:$(prefix+"-tuber")}}
 function tuberExprFor(sc){
  const v=sc&&sc.variant||"";
  if(v==="smile")return "smile";
@@ -141,6 +141,14 @@ function tuberExprFor(sc){
 }
 function tuberApplyFace(){
  const els=tuberEls(tuberCur.prefix);if(!els.wrap||!tuberCur.hero)return;
+ if(tuberCur.hero==="sakura"&&tuberExprOn&&els.full){
+  if(tuberSceneKey==="smile"){
+   const k=tuberMouth?"mouth":(tuberBlinking?"blink":"smile");
+   if(els.full.dataset.key!==k){els.full.dataset.key=k;els.full.src=tuberFullSrc(k)}
+   els.full.style.transition="none";els.full.style.opacity=1;
+  }
+  return;
+ }
  const D=PNGTUBER[tuberCur.hero];if(!D)return;
  const ep=(tuberCur.expr==="surprised")?D.img.surprised:(tuberCur.expr==="shy2")?D.img.shy2:(tuberCur.expr==="prim")?D.img.prim:null;
  if(ep){els.expr.src=ep;els.expr.style.opacity=1}else els.expr.style.opacity=0;
@@ -154,6 +162,78 @@ function tuberSetGeo(els,D){
  function put(el,geo){if(!el||!geo)return;el.style.left=geo[0]+"%";el.style.top=geo[1]+"%";el.style.width=geo[2]+"%"}
  put(els.expr,g.expr);put(els.blush,g.blush);put(els.mouthSmile,g.mouthSmile);put(els.mouthS,g.mouthS);put(els.eyes,g.eyes);
 }
+/* 2.93 さくらの表情・しぐさ（PNGTuber素材、シーン連動） */
+const SAKURA_EXPR_LABEL={joy:"喜び",sad:"悲しみ",anger:"怒り",fear:"恐怖",surprise:"驚き",neutral:"無表情（平常）",smile:"微笑",wry:"苦笑",confused:"困惑",anxious:"不安",relieved:"安堵",tired:"疲れ",sleepy:"眠気",focus:"集中",pain:"痛み",endure:"我慢",dissatisfied:"不満",doubt:"疑い",impressed:"感心",expect:"期待",disappointed:"がっかり",tere:"照れ",sune:"すねる",sweat:"冷や汗・焦り",kirakira:"目キラキラ",teary:"涙目",blush:"頬染め",kiri:"キリッ",howahowa:"ほわほわ",sigh:"ため息",yawn:"あくび",cheekrest:"頬杖",armscross:"腕組み",lookaway:"そっぽ向き",uwame:"上目遣い",pointlaugh:"指さし笑い"};
+let tuberExprOn=true;
+try{tuberExprOn=localStorage.getItem("sakura-memorial-tuber-expr-v1")!=="0"}catch(e){}
+let tuberFullKey=null,tuberSceneKey=null,tuberGestureTimer=null,tuberGestureBack=null;
+function tuberSceneExpr(sc){
+ const v=(sc&&sc.variant)||"",tx=(sc&&sc.text)||"";
+ const rules=[
+  [/あはは|あっは|笑っちゃ|おかしい/,"pointlaugh"],
+  [/えっ|ええっ|！？|!\?|びっくり|驚/,"surprise"],
+  [/泣|涙|うっ…|ぐす/,"teary"],
+  [/ごめん|申し訳|謝/,"sad"],
+  [/悲し|つらい|寂し|さみし/,"sad"],
+  [/怖|こわ|不安|心配|大丈夫かな/,"anxious"],
+  [/痛|いたっ|けが|怪我/,"pain"],
+  [/眠|ねむ|あくび/,"yawn"],
+  [/疲れ|つかれ|へとへと/,"tired"],
+  [/はぁ|ため息|やれやれ/,"sigh"],
+  [/恥ずかし|照れ|どきどき|ドキドキ|顔が熱/,"tere"],
+  [/ありがとう|助かった|ほっと|安心/,"relieved"],
+  [/すごい|さすが|感心|見事/,"impressed"],
+  [/楽しみ|期待|わくわく|ワクワク/,"expect"],
+  [/楽しい|嬉しい|うれしい|やった|最高/,"joy"],
+  [/ほわ|ふわふわ|幸せ|しあわせ/,"howahowa"],
+  [/きらきら|キラキラ|星|天文|望遠鏡/,"kirakira"],
+  [/頑張|がんば|集中|真剣|決めた/,"kiri"],
+  [/考え|うーん|悩|どうしよう/,"cheekrest"],
+  [/ほんと\?|本当\?|疑|怪しい/,"doubt"],
+  [/困っ|分からない|わからない|どうして/,"confused"],
+  [/知らない|ふん|そっぽ/,"lookaway"],
+  [/お願い|頼み|上目|ねえねえ/,"uwame"],
+  [/腕組み|説教|しっかりし/,"armscross"],
+  [/もう！|怒|ぷん|すね/,"sune"],
+  [/がっかり|残念|だめだった|ダメだった/,"disappointed"],
+  [/我慢|耐え|こらえ/,"endure"],
+  [/不満|納得いかない/,"dissatisfied"],
+  [/焦|冷や汗|汗/,"sweat"],
+  [/苦笑|はは…|あは…/,"wry"],
+  [/頬|赤くな/,"blush"]
+ ];
+ for(const r of rules)if(r[0].test(tx))return r[1];
+ const byVariant={smile:"smile",shy:"tere",sick:"tired",date:"howahowa",ending:"teary",grad:"teary",sea:"joy",pool:"joy",winter:"blush",ski:"blush",planet:"kirakira",club:"focus",gym:"kiri",yukata:"tere",gyouji:"expect",normal:"neutral"};
+ return byVariant[v]||"neutral";
+}
+function tuberFullSrc(key){return "tuber-sakura/"+key+".webp"}
+Object.keys(SAKURA_EXPR_LABEL).concat(["blink","mouth"]).forEach(function(k){const im=new Image();im.src=tuberFullSrc(k)});
+function tuberSetFull(key,fade){
+ const els=tuberEls(tuberCur.prefix);if(!els.full)return;
+ tuberFullKey=key;
+ if(els.full.dataset.key!==key){
+  els.full.dataset.key=key;els.full.src=tuberFullSrc(key);
+ }
+ els.full.style.transition=fade?"opacity .45s ease-in-out":"none";
+ els.full.style.opacity=1;
+}
+function tuberGestureStop(){
+ if(tuberGestureTimer){clearInterval(tuberGestureTimer);tuberGestureTimer=null}
+ if(tuberGestureBack){clearTimeout(tuberGestureBack);tuberGestureBack=null}
+}
+function tuberGestureStart(){
+ tuberGestureStop();
+ if(typeof kbOn!=="undefined"&&!kbOn)return;
+ const gestures=["cheekrest","lookaway","sigh","uwame","armscross"];
+ tuberGestureTimer=setInterval(function(){
+  if(!tuberCur.hero||tuberCur.hero!=="sakura"||!tuberExprOn||tuberMouth)return;
+  const g=gestures[Math.floor(Math.random()*gestures.length)];
+  tuberSetFull(g,true);
+  tuberGestureBack=setTimeout(function(){
+   if(tuberCur.hero==="sakura"&&tuberSceneKey)tuberSetFull(tuberSceneKey,true);
+  },1900);
+ },7500);
+}
 function tuberShow(prefix,hid,sc,imgEl,chipEl){
  const D=(typeof PNGTUBER!=="undefined")?PNGTUBER[hid]:null;
  const els=tuberEls(prefix);
@@ -163,17 +243,38 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   els.mouthS.src=D.img.mouthS;els.eyes.src=D.img.eyes;tuberSetGeo(els,D);
  }
  tuberCur={prefix:prefix,hero:hid,expr:tuberExprFor(sc)};
- tuberMouth=0;tuberApplyFace();
+ tuberMouth=0;tuberGestureStop();
+ if(hid==="sakura"&&tuberExprOn&&els.full){
+  tuberSceneKey=tuberSceneExpr(sc);
+  els.base.src=tuberFullSrc("neutral");
+  els.expr.style.opacity=0;els.blush.style.opacity=0;
+  els.mouthSmile.style.opacity=0;els.mouthS.style.opacity=0;els.eyes.style.opacity=0;
+  els.wrap.style.aspectRatio="2/3";
+  els.full.style.transition="none";els.full.style.opacity=0;
+  els.full.dataset.key="neutral";els.full.src=tuberFullSrc("neutral");
+  const target=tuberSceneKey;
+  setTimeout(function(){
+   if(tuberCur.hero==="sakura"&&tuberSceneKey===target)tuberSetFull(target,true);
+  },430);
+  tuberGestureStart();
+  if(chipEl){chipEl.textContent="🌸 さくら・"+(SAKURA_EXPR_LABEL[target]||target);chipEl.classList.remove("hidden")}
+ }else{
+  tuberSceneKey=null;
+  if(els.full)els.full.style.opacity=0;
+  tuberApplyFace();
+ }
  els.wrap.classList.remove("hidden");
  if(imgEl)imgEl.classList.add("hidden");
- if(chipEl){const h=hero(hid);chipEl.textContent="🌸 "+(h?h.short:hid)+"・動く立ち絵";chipEl.classList.remove("hidden")}
+ if(chipEl&&!(hid==="sakura"&&tuberExprOn)){const h=hero(hid);chipEl.textContent="🌸 "+(h?h.short:hid)+"・動く立ち絵";chipEl.classList.remove("hidden")}
  if(!tuberBlinkTimer)tuberBlinkTimer=setInterval(function(){
   if(!tuberCur.hero)return;const e=tuberEls(tuberCur.prefix);if(!e.eyes)return;
-  e.eyes.style.opacity=1;setTimeout(function(){if(e.eyes)e.eyes.style.opacity=0},140);
+  tuberBlinking=true;tuberApplyFace();
+  e.eyes.style.opacity=1;setTimeout(function(){tuberBlinking=false;if(e.eyes)e.eyes.style.opacity=0;tuberApplyFace()},140);
  },3400);
 }
 function tuberHide(prefix){
  const els=tuberEls(prefix);if(!els.wrap)return;
+ tuberGestureStop();
  els.wrap.classList.add("hidden");
  if(tuberCur.prefix===prefix){tuberCur={prefix:null,hero:null,expr:"normal"};tuberTalkStop()}
  const imgEl=$(prefix==="novel"?"novel-img":"game-img");if(imgEl)imgEl.classList.remove("hidden");
@@ -3225,6 +3326,14 @@ function applyKb(){document.body.classList.toggle("kb-on",kbOn);refreshKbBtns()}
 function toggleKb(){kbOn=!kbOn;try{localStorage.setItem("sakura-memorial-kb-v1",kbOn?"1":"0")}catch(e){}applyKb();toast(kbOn?"画面の動きON：場面の絵がゆっくり動きます":"画面の動きOFF")}
 if($("set-kb"))$("set-kb").onclick=function(){toggleKb()};
 applyKb();
+function refreshTuberExprBtn(){const b=$("set-tuber-expr");if(b)b.textContent=tuberExprOn?"🌸 表情・しぐさON":"🌸 表情・しぐさOFF"}
+if($("set-tuber-expr"))$("set-tuber-expr").onclick=function(){
+ tuberExprOn=!tuberExprOn;
+ try{localStorage.setItem("sakura-memorial-tuber-expr-v1",tuberExprOn?"1":"0")}catch(e){}
+ refreshTuberExprBtn();
+ toast(tuberExprOn?"さくらの表情・しぐさON：場面に合わせて切り替わります":"さくらの表情・しぐさOFF");
+};
+refreshTuberExprBtn();
 try{if("speechSynthesis" in window&&speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",function(){try{speechSynthesis.getVoices()}catch(e){}})}catch(e){}
 
 /* ================= 実在スポット地図 ================= */

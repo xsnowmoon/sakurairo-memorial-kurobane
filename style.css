@@ -69,12 +69,11 @@ button:not(.btn):not(.cmd):not(.mem):active{transform:translateY(2px) scale(.98)
 .stage .img-chip{position:absolute;top:12px;right:12px;background:rgba(20,16,30,.72);color:#ffe9ef;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:900;z-index:3}
 .stage .bgimg.swap{animation:imgswap .45s ease}
 /* 2.86 PNGTuber動く立ち絵：ステージ中央に2:3の立ち絵を重ね、目・口・表情の差分を位置合わせして表示する。会話の口パクは口小だけを使う */
-.tuber{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);aspect-ratio:2/3;height:100%;z-index:2;animation:tuber-breathe 3.2s ease-in-out infinite}
+.tuber{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);aspect-ratio:2/3;height:100%;z-index:2}
 .tuber img{position:absolute;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .tuber img:first-child{left:0;top:0;width:100%;height:100%}
 .tuber-patch{opacity:0;transition:opacity .05s linear}
-@keyframes tuber-breathe{0%,100%{margin-top:0}50%{margin-top:-3px}}
-@media (prefers-reduced-motion: reduce){.tuber{animation:none}}
+.tuber-full{left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .45s ease-in-out}
 @keyframes imgswap{0%{opacity:.2}100%{opacity:.96}}
 @media (prefers-reduced-motion: reduce){.stage .bgimg.swap{animation:none}}
 .dialogue{position:relative;flex:none;background:var(--dialogue-bg);padding:12px 16px 12px;z-index:4;border-top:2px solid var(--sakura)}
