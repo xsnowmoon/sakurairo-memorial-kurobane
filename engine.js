@@ -262,8 +262,9 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  if(hid==="sakura"&&tuberExprOn&&els.full){
   tuberSceneKey=tuberSceneExpr(sc);
   els.base.src=tuberFullSrc("neutral");
-  els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
-  els.mouthS.style.left="36.5%";els.mouthS.style.top="36%";els.mouthS.style.width="22%";
+  tuberSetGeo(els,D);
+  els.mouthS.src=tuberFullSrc("mouth-open");
+  els.mouthS.style.left="40%";els.mouthS.style.top="41%";els.mouthS.style.width="20%";
   els.expr.style.opacity=0;els.blush.style.opacity=0;
   els.mouthSmile.style.opacity=0;els.mouthS.style.opacity=0;els.eyes.style.opacity=0;
   els.wrap.style.aspectRatio="2/3";
