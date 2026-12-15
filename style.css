@@ -383,3 +383,5 @@ body.kb-on .stage .bgimg.trans-fog{animation:transFog 2.5s ease both}
 @media (prefers-reduced-motion: reduce){
  .stage .bgimg.duo-left,.stage .duo-img{transition:none}
 }
+
+body.kb-on .stage .bgimg.duo-left{animation:none}
