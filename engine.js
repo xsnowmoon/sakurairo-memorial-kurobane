@@ -354,6 +354,12 @@ function pName(){return S?S.last+" "+S.first:"主人公"}
 /* 呼び方：好感度で 苗字くん(〜39) → 名前くん(40〜79) → あだ名(80〜) と変化 */
 function addrStageOf(v){return v>=80?2:v>=40?1:0}
 function pCall(hid){if(!S)return "君";const st=addrStageOf(hid&&S.aff?(S.aff[hid]||0):0);if(st>=2)return S.nick||S.first;if(st>=1)return S.first+"くん";return S.last+"くん"}
+/* 3.05: プレースホルダ置換を一本化（表示・読み上げ・選択肢で共通）。
+   {call}/{first} は好感度で変わる呼び方（pCall）、{hero} は場面のヒロイン名。
+   以前は setStage（放課後の会話など）の表示だけ置換が無く、{call} がそのまま
+   出ていた。{hero} も読み上げ・一人場面で置換漏れがあったためここで吸収する。
+   一括置換なので、名前やあだ名の中の {…} が再置換されることもない */
+function fillPh(text,sc,h){const map={call:S?pCall(h?h.id:null):"君",nick:S?(S.nick||S.first):"白夜",last:S?S.last:"黒羽",first:(h&&!(sc&&sc.player)&&!(sc&&sc.sys)&&S)?pCall(h.id):(S?S.first:"白夜"),name:S?pName():"主人公",hero:h?h.short:"彼女"};return (text||"").replace(/\{(call|nick|last|first|name|hero)\}/g,(m,k)=>map[k])}
 function checkAddrUnlocks(){if(!S||!S.aff)return;if(!S.addrStage)S.addrStage={};HEROINES.forEach(h=>{if(!S.met[h.id])return;const now=addrStageOf(S.aff[h.id]||0);const prev=S.addrStage[h.id];if(typeof prev!=="number"){S.addrStage[h.id]=now;return}if(now!==prev){S.addrStage[h.id]=now;if(now>prev)sysNotify(now>=2?("💕 "+h.name+"が、あだ名「"+(S.nick||S.first)+"」で呼んでくれるようになった！"):("💕 "+h.name+"が、名前「"+S.first+"くん」で呼んでくれるようになった！"),1)}})}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
 function beep(f,d,type){if(!soundOn)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();if(bgmName&&!bgmTimer&&!bgmBlocked&&!(typeof mp3FilePlaying!=="undefined"&&mp3FilePlaying)&&!(bgmAudio&&bgmAudio.dataset&&bgmAudio.dataset.track))bgmTimer=setTimeout(bgmTick,60);const o=actx.createOscillator(),g=actx.createGain();o.type=type||"sine";o.frequency.value=f||660;g.gain.setValueAtTime(.12*Math.min(2,bgmVolume/0.5),actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+(d||.12));o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(d||.12))}catch(e){}}
@@ -914,10 +920,10 @@ const whoTxt=whoTextOf(sc,h);
 $("novel-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
 curSpeakSc=sc;curSpeakH=h;
 renderWho($("novel-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
-autoSpeak("novel",novelIdx,sc,h);typeText($("novel-text"),(sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公"));
+autoSpeak("novel",novelIdx,sc,h);typeText($("novel-text"),fillPh(sc.text,sc,h));
 const ch=$("novel-choices");ch.innerHTML="";
 if(sc.choices){ch.classList.remove("hidden");$("novel-next").classList.add("hidden");
-sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("novel-next").classList.remove("hidden");if(c.effect)c.effect();novelIdx++;renderNovel()};ch.appendChild(b)});
+sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=fillPh(c.label,sc,h);b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("novel-next").classList.remove("hidden");if(c.effect)c.effect();novelIdx++;renderNovel()};ch.appendChild(b)});
 }else{ch.classList.add("hidden");$("novel-next").classList.remove("hidden")}
 }
 function finishNovel(){stopSpeak();tuberHide("novel");const __nsk2=$("set-skip");if(__nsk2)__nsk2.classList.add("hidden");if(typeof updateSettingsBadge==="function")updateSettingsBadge();const b=$("story-no-badge");if(b)b.classList.add("hidden");__adminCurNo=null;const d=novelDone;novelDone=null;if(d)d()}
@@ -1025,7 +1031,7 @@ curSpeakSc=__sc;curSpeakH=__h;
 renderWho($("game-who"),whoTextOf(__sc,__h),false,__sc,__h);
 if(heroId)tuberShow("game",heroId,__sc,$("game-img"),$("game-img-chip"));else tuberHide("game");
 stopSpeak();autoSpeak("game","stage"+Date.now(),__sc,__h);
-typeText($("game-text"),text);
+typeText($("game-text"),fillPh(text,__sc,__h)); /* 3.05: 放課後の会話等でも {call} を置換して表示 */
 $("game-tag").textContent=tag||"桜丘黒羽学園";
 $("game-choices").classList.add("hidden");$("game-next").classList.add("hidden");
 }
@@ -1202,7 +1208,7 @@ const intro=first?"――初めて言葉を交わした。"+h.desc:"";
 setStage(hid,h.name,(intro?intro+"\n":"")+h.short+"「"+line.q+"」","💬 放課後");
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 [[line.a,line.ra,line.ta],[line.b,line.rb,line.tb]].forEach(([label,delta,res])=>{
-const b=document.createElement("button");b.textContent=label;
+const b=document.createElement("button");b.textContent=fillPh(label,null,h);
 b.onclick=()=>{const d2=delta>0?Math.ceil(delta/2):delta; /* 2.82: 会話の好感度上昇は約半分 */ S.aff[hid]=clamp(S.aff[hid]+d2);S.lastMeet[hid]=S.turn;addHurt(hid,-12);addRel(hid,delta>=0?{trust:2,close:3}:{trust:-2});addLog(h.name+"と会話（好感度"+(d2>=0?"+":"")+d2+"）");beep(delta>=0?784:392,.12);ch.classList.add("hidden");const cb=lastHistoryLabel(hid);setStage(hid,h.name,res+(cb?"\n――話の流れで、この前の「"+cb+"」の話題になった。彼女はちゃんと覚えていた。":""),"💬 放課後",delta>=5?"smile":(delta<0?"shy":undefined));render();
 const nx=$("game-next");nx.classList.remove("hidden");nx.onclick=()=>{nx.classList.add("hidden");done()}};
 ch.appendChild(b)});
@@ -3135,10 +3141,10 @@ const whoTxt=whoTextOf(sc,h);
 $("game-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
 curSpeakSc=sc;curSpeakH=h;
 renderWho($("game-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
-autoSpeak("game",igIdx,sc,h);typeText($("game-text"),(sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公"));
+autoSpeak("game",igIdx,sc,h);typeText($("game-text"),fillPh(sc.text,sc,h));
 const ch=$("game-choices");ch.innerHTML="";
 if(sc.choices){ch.classList.remove("hidden");$("game-next").classList.add("hidden");
-sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("game-next").classList.remove("hidden");if(c.effect)c.effect();igIdx++;renderNovelInGame()};ch.appendChild(b)});
+sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=fillPh(c.label,sc,h);b.onclick=()=>{beep(740,.1);ch.classList.add("hidden");$("game-next").classList.remove("hidden");if(c.effect)c.effect();igIdx++;renderNovelInGame()};ch.appendChild(b)});
 }else{ch.classList.add("hidden");$("game-next").classList.remove("hidden")}
 $("game-next").onclick=()=>{if(typeComplete())return;if(tryStartEventVideo())return;beep(520,.07);igIdx++;renderNovelInGame()};
 $("game-hint").textContent=(igVideoFile&&!igVideoAutoDone)?"🎬 タップ／クリックで動画が始まります":"タップ／クリックで進む";
@@ -3457,7 +3463,7 @@ function cycleSpeakRate(){const i=SPEAK_RATES.indexOf(speakRate);speakRate=SPEAK
 let speakHero=true,speakNarra=false,lastSpokenKey=""; /* 2.92: 起動デフォルトはナレーションOFF・ヒロインON */
 try{const __sh=localStorage.getItem("sakura-memorial-speakhero-v2");if(__sh!==null)speakHero=(__sh==="1")}catch(e){}
 try{const __sn=localStorage.getItem("sakura-memorial-speaknarra-v2");if(__sn!==null)speakNarra=(__sn==="1")}catch(e){}
-function speakTextOf(sc,h){return (sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公")}
+function speakTextOf(sc,h){return fillPh(sc.text,sc,h)} /* 3.05: {hero} も読み上げで置換 */
 function heroineByWho(who){
  const w=(who||"").trim();if(!w)return null;
  return HEROINES.find(function(x){return x.name===w||x.short===w})||null;
