@@ -149,8 +149,12 @@ function tuberApplyFace(){
    act.style.transition="none";act.style.opacity=1;
    els.mouthS.style.opacity=0;
   }else{
-   /* 読み上げ中は、どの表情でも口小パッチを重ねて口パクする */
-   els.mouthS.style.opacity=(tuberMouth===1)?1:0;
+   /* 読み上げ中は口パッチを重ねて口パクする。横顔のそっぽ向きは
+      口の位置が合わないため重ねない。上目遣いは口が高い位置にある */
+   if(tuberFullKey==="cheekrest"){els.mouthS.style.left="39.5%";els.mouthS.style.top="41.6%";els.mouthS.style.width="16%"}
+   else if(tuberFullKey==="uwame"){els.mouthS.style.left="40%";els.mouthS.style.top="37.6%";els.mouthS.style.width="20%"}
+   else{els.mouthS.style.left="40%";els.mouthS.style.top="41%";els.mouthS.style.width="20%"}
+   els.mouthS.style.opacity=(tuberMouth===1&&tuberFullKey!=="lookaway")?1:0;
   }
   return;
  }
@@ -180,9 +184,11 @@ function tuberSceneExpr(sc){
   [/泣|涙|うっ…|ぐす/,"teary"],
   [/ごめん|申し訳|謝/,"sad"],
   [/悲し|つらい|寂し|さみし/,"sad"],
-  [/怖|こわ|不安|心配|大丈夫かな/,"anxious"],
+  [/怖い|こわい|恐怖|震え|ふるえ/,"fear"],
+  [/不安|心配|大丈夫かな/,"anxious"],
   [/痛|いたっ|けが|怪我/,"pain"],
-  [/眠|ねむ|あくび/,"yawn"],
+  [/あくび/,"yawn"],
+  [/眠|ねむ/,"sleepy"],
   [/疲れ|つかれ|へとへと/,"tired"],
   [/はぁ|ため息|やれやれ/,"sigh"],
   [/恥ずかし|照れ|どきどき|ドキドキ|顔が熱/,"tere"],
@@ -199,7 +205,8 @@ function tuberSceneExpr(sc){
   [/知らない|ふん|そっぽ/,"lookaway"],
   [/お願い|頼み|上目|ねえねえ/,"uwame"],
   [/腕組み|説教|しっかりし/,"armscross"],
-  [/もう！|怒|ぷん|すね/,"sune"],
+  [/許さない|怒って|怒り/,"anger"],
+  [/もう！|ぷん|すね/,"sune"],
   [/がっかり|残念|だめだった|ダメだった/,"disappointed"],
   [/我慢|耐え|こらえ/,"endure"],
   [/不満|納得いかない/,"dissatisfied"],
@@ -241,12 +248,14 @@ function tuberGestureStart(){
  if(typeof kbOn!=="undefined"&&!kbOn)return;
  const gestures=["cheekrest","lookaway","sigh","uwame","armscross"];
  tuberGestureTimer=setInterval(function(){
-  if(!tuberCur.hero||tuberCur.hero!=="sakura"||!tuberExprOn||tuberMouth)return;
+  if(!tuberCur.hero||tuberCur.hero!=="sakura"||!tuberExprOn||tuberLipTimer)return;
   const g=gestures[Math.floor(Math.random()*gestures.length)];
   tuberSetFull(g,true);
-  tuberGestureBack=setTimeout(function(){
+  const back=function(){
+   if(tuberLipTimer){tuberGestureBack=setTimeout(back,600);return}
    if(tuberCur.hero==="sakura"&&tuberSceneKey)tuberSetFull(tuberSceneKey,true);
-  },1900);
+  };
+  tuberGestureBack=setTimeout(back,1900);
  },7500);
 }
 function tuberShow(prefix,hid,sc,imgEl,chipEl){
@@ -726,7 +735,7 @@ else if(!$("novel-img").src){$("novel-img").src="assets/op01.webp";lastStageSrc=
 if(h&&!sc.img)tuberShow("novel",h.id,sc,$("novel-img"),$("novel-img-chip"));else tuberHide("novel");
 const __ni=$("novel-img");__ni.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void __ni.offsetWidth;__ni.classList.add("motion-"+sc.motion)}
 applyImgMotion(__ni);
-const whoTxt=sc.sys?"【システム】":sc.player?pName():(sc.who||(h?h.name:"　"));
+const whoTxt=sc.sys?"【システム】":sc.player?pName():(sc.who&&sc.who.trim()?sc.who:(speakKindOf(sc,h).kind==="hero"&&h?h.name:"　"));
 $("novel-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
 curSpeakSc=sc;curSpeakH=h;
 renderWho($("novel-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
@@ -834,8 +843,13 @@ setImgPattern(tag);
 if(!heroId){setStageScenery()} /* 2.58: 相手未定の場面はさくらではなく風景を出す */
 else applyStageImg($("game-img"),$("game-img-chip"),heroId,pickVariant(heroId,variant));
 const __gi=$("game-img");__gi.classList.remove("motion-slide","motion-shake","motion-jump");void __gi.offsetWidth;__gi.classList.add("motion-slide");
-$("game-who").textContent=who||"　";
 $("game-who").className="who"+(who==="【システム】"?" sys":(S&&who===pName())?" player":"");
+const __sc={hero:heroId||null,who:who||"　",text:text,sys:who==="【システム】",player:!!(S&&who===pName()),variant:variant};
+const __h=heroId?hero(heroId):null;
+curSpeakSc=__sc;curSpeakH=__h;
+renderWho($("game-who"),who||"　",false,__sc,__h);
+if(heroId)tuberShow("game",heroId,__sc,$("game-img"),$("game-img-chip"));else tuberHide("game");
+stopSpeak();autoSpeak("game","stage"+Date.now(),__sc,__h);
 typeText($("game-text"),text);
 $("game-tag").textContent=tag||"桜丘黒羽学園";
 $("game-choices").classList.add("hidden");$("game-next").classList.add("hidden");
@@ -2940,7 +2954,7 @@ else if(!$("game-img").src){$("game-img").src="assets/op01.webp";lastStageSrc="a
 if(h&&!sc.img)tuberShow("game",h.id,sc,$("game-img"),$("game-img-chip"));else tuberHide("game");
 const gi=$("game-img");gi.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void gi.offsetWidth;gi.classList.add("motion-"+sc.motion)}
 applyImgMotion(gi);
-const whoTxt=sc.sys?"":sc.player?pName():(sc.who||(h?h.name:"　"));
+const whoTxt=sc.sys?"【システム】":sc.player?pName():(sc.who&&sc.who.trim()?sc.who:(speakKindOf(sc,h).kind==="hero"&&h?h.name:"　"));
 $("game-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
 curSpeakSc=sc;curSpeakH=h;
 renderWho($("game-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
@@ -3261,39 +3275,71 @@ function cycleSpeakRate(){const i=SPEAK_RATES.indexOf(speakRate);speakRate=SPEAK
      ゆき1.10／りん1.05）。名前の横の🔊／🔇アイコンと、設定画面の
      「ヒロイン」ボタン（set-speak-hero）がこれ。
    2.92：既定はナレーションOFF・ヒロインON。それぞれ独立に切り替えられ、設定は保存される（保存済みの設定があればそちらを優先）。
-   旧キー sakura-memorial-speakauto-v1 はヒロイン用の意味のまま引き継ぐ */
+   旧キー sakura-memorial-speakhero-v2 はヒロイン用の意味のまま引き継ぐ */
 let speakHero=true,speakNarra=false,lastSpokenKey=""; /* 2.92: 起動デフォルトはナレーションOFF・ヒロインON */
-try{const __sh=localStorage.getItem("sakura-memorial-speakauto-v1");if(__sh!==null)speakHero=(__sh==="1")}catch(e){}
-try{const __sn=localStorage.getItem("sakura-memorial-speaknarra-v1");if(__sn!==null)speakNarra=(__sn==="1")}catch(e){}
+try{const __sh=localStorage.getItem("sakura-memorial-speakhero-v2");if(__sh!==null)speakHero=(__sh==="1")}catch(e){}
+try{const __sn=localStorage.getItem("sakura-memorial-speaknarra-v2");if(__sn!==null)speakNarra=(__sn==="1")}catch(e){}
 function speakTextOf(sc,h){return (sc.text||"").replaceAll("{call}",S?pCall(h?h.id:null):"君").replaceAll("{nick}",S?(S.nick||S.first):"白夜").replaceAll("{last}",S?S.last:"黒羽").replaceAll("{first}",(h&&!sc.player&&!sc.sys&&S)?pCall(h.id):(S?S.first:"白夜")).replaceAll("{name}",S?pName():"主人公")}
-function isHeroineSc(sc,h){return !!(h&&sc&&!sc.player&&!sc.sys)}
+function heroineByWho(who){
+ const w=(who||"").trim();if(!w)return null;
+ return HEROINES.find(function(x){return x.name===w||x.short===w})||null;
+}
+function quoteText(tx){
+ const qs=[];const re=/「([^」]*)」/g;let m;
+ while((m=re.exec(tx||""))!==null)if(m[1].trim())qs.push(m[1].trim());
+ return qs.join(" ");
+}
+/* 話者の判定：絵に出ているヒロインではなく、名前欄（who）で決める。
+   名前欄がヒロインならそのセリフ、空白・主人公・システム・他の人物は
+   ナレーション。地の文に「」のセリフが混ざる場合は「」の中だけを読む */
+function speakKindOf(sc,h){
+ if(!sc||sc.player||sc.sys)return{kind:"narra",hero:null};
+ const byWho=heroineByWho(sc.who);
+ if(byWho){
+  const tx=sc.text||"";
+  const q=(tx.indexOf("「")>=0&&tx.replace(/「[^」]*」/g,"").trim().length>0)?quoteText(tx):"";
+  return{kind:"hero",hero:byWho,quote:q};
+ }
+ if(sc.who&&sc.who.trim())return{kind:"narra",hero:null};
+ if(h&&(sc.text||"").trim().indexOf("「")===0)return{kind:"hero",hero:h,quote:quoteText(sc.text)};
+ return{kind:"narra",hero:null};
+}
+function isHeroineSc(sc,h){return speakKindOf(sc,h).kind==="hero"}
 /* 2.90：自動読み上げは場面の種類で分ける。ヒロインの会話はキャラ別の高さで口パクつき、
    地の文・主人公・システムはナレーションとして高さ1.0で読む（口パクなし） */
+let speakingKind=null;
+function speakSceneText(sc,h,info){
+ const full=speakTextOf(sc,info.hero||h).trim();
+ if(info.quote){
+  const qsc=Object.assign({},sc,{text:info.quote});
+  return speakTextOf(qsc,info.hero||h).trim()||full;
+ }
+ return full;
+}
+function doSpeakScene(sc,h){
+ const info=speakKindOf(sc,h);
+ const t=speakSceneText(sc,h,info);if(!t)return false;
+ if(info.kind==="hero"){
+  if(!speakHero)return false;
+  lastSpeakPitch=speakPitchFor(sc,info.hero);speakingKind="hero";
+  speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){speakingKind=null;tuberTalkStop()}},lastSpeakPitch);
+ }else{
+  if(!speakNarra)return false;
+  lastSpeakPitch=1.0;speakingKind="narra";
+  speakJa(t,{onend:function(){speakingKind=null}},1.0);
+ }
+ return true;
+}
 function autoSpeak(screen,idx,sc,h){
  const t=speakTextOf(sc,h).trim();if(!t)return;
  const key=screen+":"+idx+":"+t;if(key===lastSpokenKey)return;
- if(isHeroineSc(sc,h)){
-  if(!speakHero)return;
-  lastSpokenKey=key;lastSpeakPitch=speakPitchFor(sc,h);
-  speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch);
- }else{
-  if(!speakNarra)return;
-  lastSpokenKey=key;lastSpeakPitch=1.0;
-  speakJa(t,null,1.0);
- }
+ if(doSpeakScene(sc,h))lastSpokenKey=key;
 }
 /* 今の場面を、今のON/OFFと声の高さで読み直す（切替でONにしたとき用） */
 function speakCurrentScene(){
  if(!curSpeakSc)return;
- const t=speakTextOf(curSpeakSc,curSpeakH).trim();if(!t)return;
- if(isHeroineSc(curSpeakSc,curSpeakH)){
-  if(!speakHero)return;
-  lastSpeakPitch=speakPitchFor(curSpeakSc,curSpeakH);
-  speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){tuberTalkStop()}},lastSpeakPitch);
- }else{
-  if(!speakNarra)return;
-  lastSpeakPitch=1.0;speakJa(t,null,1.0);
- }
+ lastSpokenKey="";
+ doSpeakScene(curSpeakSc,curSpeakH);
 }
 function refreshSpeakBtns(){
  const nb=$("set-speak");if(nb)nb.textContent=speakNarra?"🔊 ナレーションON":"🔇 ナレーションOFF";
@@ -3301,15 +3347,16 @@ function refreshSpeakBtns(){
 }
 function toggleSpeakNarra(){
  speakNarra=!speakNarra;
- try{localStorage.setItem("sakura-memorial-speaknarra-v1",speakNarra?"1":"0")}catch(e){}
+ try{localStorage.setItem("sakura-memorial-speaknarra-v2",speakNarra?"1":"0")}catch(e){}
  refreshSpeakBtns();
- if(speakNarra){toast("ナレーション読み上げON：地の文・主人公のセリフが自動で読み上げられます");speakCurrentScene()}else{stopSpeak();toast("ナレーション読み上げOFF")}
+ refreshSpeakIcons();
+ if(speakNarra){toast("ナレーション読み上げON：地の文・主人公のセリフが自動で読み上げられます");speakCurrentScene()}else{if(speakingKind==="narra")stopSpeak();toast("ナレーション読み上げOFF")}
 }
 function toggleSpeakHero(){
  speakHero=!speakHero;
- try{localStorage.setItem("sakura-memorial-speakauto-v1",speakHero?"1":"0")}catch(e){}
+ try{localStorage.setItem("sakura-memorial-speakhero-v2",speakHero?"1":"0")}catch(e){}
  refreshSpeakBtns();refreshSpeakIcons();
- if(speakHero){toast("ヒロイン読み上げON：ヒロインの会話が自動で読み上げられます");speakCurrentScene()}else{stopSpeak();toast("ヒロイン読み上げOFF")}
+ if(speakHero){toast("ヒロイン読み上げON：ヒロインの会話が自動で読み上げられます");speakCurrentScene()}else{if(speakingKind==="hero")stopSpeak();toast("ヒロイン読み上げOFF")}
 }
 /* 旧名のまま残す（2.88までの呼び出し口）。今はヒロイン用の切替と同じ */
 function toggleSpeakAuto(){toggleSpeakHero()}
@@ -3318,17 +3365,17 @@ function toggleSpeakAuto(){toggleSpeakHero()}
 let curSpeakSc=null,curSpeakH=null;
 function renderWho(el,whoTxt,isHeroine,sc,h){
  if(!el)return;
+ const info=sc?speakKindOf(sc,h):{kind:isHeroine?"hero":"narra"};
  el.textContent=whoTxt;
- if(isHeroine){
-  const b=document.createElement("button");
-  b.type="button";b.className="speak-ico";b.setAttribute("aria-label","読み上げのON／OFF");
-  b.textContent=speakHero?"🔊":"🔇";
-  b.onclick=function(e){if(e)e.stopPropagation();toggleSpeakIcon()};
-  el.appendChild(b);
- }
+ const b=document.createElement("button");
+ b.type="button";b.className="speak-ico";b.dataset.kind=info.kind;
+ b.setAttribute("aria-label",(info.kind==="hero"?"ヒロイン":"ナレーション")+"読み上げのON／OFF");
+ b.title=(info.kind==="hero"?"ヒロイン":"ナレーション")+"読み上げ";
+ b.textContent=(info.kind==="hero"?speakHero:speakNarra)?"🔊":"🔇";
+ b.onclick=function(e){if(e)e.stopPropagation();if(info.kind==="hero")toggleSpeakHero();else toggleSpeakNarra()};
+ el.appendChild(b);
 }
-function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=speakHero?"🔊":"🔇"})}
-/* 2.90：名前の横のアイコンはヒロイン用。押すとヒロイン読み上げのON/OFFが切り替わる */
+function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=(b.dataset.kind==="hero"?speakHero:speakNarra)?"🔊":"🔇"})}
 function toggleSpeakIcon(){toggleSpeakHero()}
 function speakFrom(elId){lastSpeakEl=elId;
  const el=$(elId);if(!el)return;
