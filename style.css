@@ -373,3 +373,13 @@ body.kb-on .stage .bgimg.trans-fog{animation:transFog 2.5s ease both}
 .stage .bgimg.duo-left{width:50%;object-fit:cover;object-position:center top}
 .stage .duo-img{position:absolute;top:0;right:0;width:50%;height:100%;object-fit:cover;object-position:center top;z-index:1;animation:imgswap .45s ease}
 .stage .duo-img.hidden{display:none}
+
+/* 3.05: 複数人表示の話し手ハイライトと口パク */
+.stage .bgimg.duo-left,.stage .duo-img{transition:filter .3s ease}
+.stage .duo-speaking{filter:brightness(1.07) saturate(1.06)}
+.stage .duo-dim{filter:brightness(.8) saturate(.82)}
+.stage .duo-talking{filter:brightness(1.12) saturate(1.08)}
+.stage .duo-mouth{position:absolute;z-index:2;pointer-events:none;opacity:0}
+@media (prefers-reduced-motion: reduce){
+ .stage .bgimg.duo-left,.stage .duo-img{transition:none}
+}

@@ -342,11 +342,13 @@ function tuberHide(prefix){
  const imgEl=$(prefix==="novel"?"novel-img":"game-img");if(imgEl)imgEl.classList.remove("hidden");
 }
 function tuberTalkStart(){
+ if(typeof duoTalkStart==="function")duoTalkStart();
  if(tuberLipTimer||!tuberCur.hero)return;
  let i=0;const seq=[1,0,1,1,0,1];
  tuberLipTimer=setInterval(function(){tuberMouth=seq[i%seq.length];i++;tuberApplyFace()},130);
 }
 function tuberTalkStop(){
+ if(typeof duoTalkStop==="function")duoTalkStop();
  if(tuberLipTimer){clearInterval(tuberLipTimer);tuberLipTimer=null}
  if(tuberMouth!==0){tuberMouth=0;tuberApplyFace()}
 }
@@ -750,6 +752,77 @@ function applyOpImg(scs,no){
 }
 
 /* 3.01: 2人並び表示。scene.duo に相手ヒロインIDを指定すると左右に並ぶ */
+/* 3.05: 複数人表示でも、話しているヒロインが分かるようにする。
+   私服画像ごとに口の位置を持ち、読み上げ中はその子だけ口パクする。
+   他の子は少し暗くし、話し手は明るくする（画像は揺らさない）。 */
+const CASUAL_MOUTH={
+ sakura:{spring:[52,33,11],summer:[51,34,11],autumn:[52,29,10],winter:[53,36,11]},
+ akari:{spring:[50,37,15],summer:[52,36,14],autumn:[52,34,13],winter:[52,36,13]},
+ yuki:{spring:[51,38,10],summer:[50,38,10],autumn:[53,32,9],winter:[51,40,10]},
+ rin:{spring:[51,38,11],summer:[51,39,11],autumn:[51,36,10],winter:[50,40,11]}
+};
+let duoState=null,duoLipTimer=null;
+function duoPanels(prefix){
+ return [$(prefix+"-img"),$(prefix+"-img2"),$(prefix+"-img3"),$(prefix+"-img4")];
+}
+function duoMouthEls(prefix){
+ const main=$(prefix+"-img");if(!main||!main.parentElement)return[];
+ const wrap=main.parentElement;
+ let els=Array.prototype.slice.call(wrap.querySelectorAll(".duo-mouth"));
+ while(els.length<4){
+  const im=document.createElement("img");
+  im.className="duo-mouth";im.alt="";im.src="tuber-sakura/mouth-open.webp";
+  wrap.appendChild(im);els.push(im);
+ }
+ return els;
+}
+function duoLayoutMouths(){
+ if(!duoState)return;
+ const panels=duoPanels(duoState.prefix),mouths=duoMouthEls(duoState.prefix);
+ panels.forEach(function(el,i){
+  const m=mouths[i];if(!el||!m)return;
+  const info=duoState.panels[i];
+  if(!info||i>=duoState.ids.length){m.style.opacity=0;return}
+  const season=(info.variant||"").replace("casual-","");
+  const pos=CASUAL_MOUTH[info.id]&&CASUAL_MOUTH[info.id][season];
+  if(!pos){m.style.opacity=0;return}
+  const pw=el.clientWidth,ph=el.clientHeight;
+  if(!pw||!ph){m.style.opacity=0;return}
+  if(!el.naturalWidth&&!el.dataset.duoLoadWait){
+   el.dataset.duoLoadWait="1";
+   el.addEventListener("load",function(){delete el.dataset.duoLoadWait;duoLayoutMouths()},{once:true});
+  }
+  const nw=el.naturalWidth||100,nh=el.naturalHeight||100;
+  const scale=Math.max(pw/nw,ph/nh),dispW=nw*scale,dispH=nh*scale;
+  const offX=(pw-dispW)/2;
+  const mw=dispW*pos[2]/100,mh=mw*104/231;
+  m.style.width=mw+"px";
+  m.style.left=(el.offsetLeft+offX+dispW*pos[0]/100-mw/2)+"px";
+  m.style.top=(el.offsetTop+dispH*pos[1]/100-mh*0.34)+"px";
+  if(duoState.speaker!==info.id)m.style.opacity=0;
+ });
+}
+if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("resize",duoLayoutMouths);
+function duoTalkStart(){
+ if(duoLipTimer||!duoState||!duoState.speaker)return;
+ const idx=duoState.ids.indexOf(duoState.speaker);
+ if(idx<0)return;
+ const mouths=duoMouthEls(duoState.prefix),panels=duoPanels(duoState.prefix);
+ const m=mouths[idx],panel=panels[idx];
+ duoLayoutMouths();
+ if(panel)panel.classList.add("duo-talking");
+ let i=0;const seq=[1,0,1,1,0,1];
+ duoLipTimer=setInterval(function(){
+  if(m)m.style.opacity=seq[i%seq.length]?0.92:0;
+  i++;
+ },130);
+}
+function duoTalkStop(){
+ if(duoLipTimer){clearInterval(duoLipTimer);duoLipTimer=null}
+ if(!duoState)return;
+ duoMouthEls(duoState.prefix).forEach(function(m){if(m)m.style.opacity=0});
+ duoPanels(duoState.prefix).forEach(function(el){if(el)el.classList.remove("duo-talking")});
+}
 function applyDuo(prefix,sc){
  const main=$(prefix+"-img");
  const extras=[$(prefix+"-img2"),$(prefix+"-img3"),$(prefix+"-img4")];
@@ -757,21 +830,46 @@ function applyDuo(prefix,sc){
  const ids=sc&&Array.isArray(sc.group)&&sc.group.length>=2?sc.group.slice(0,4):(sc&&sc.duo?[sc.hero,sc.duo]:null);
  if(ids){
   const n=ids.length,w=100/n;
+  const variants=ids.map(function(id,i){
+   return pickVariant(id,i===0?(sc.variant||"date"):(sc.duoVariant||"date"));
+  });
   main.classList.add("duo-left");main.style.width=w+"%";
   extras.forEach((el,i)=>{
    if(!el)return;
    if(i<n-1){
-    el.src=heroImgBy(hero(ids[i+1]),pickVariant(ids[i+1],sc.duoVariant||"date"));
+    el.src=heroImgBy(hero(ids[i+1]),variants[i+1]);
     el.style.width=w+"%";el.style.left=(w*(i+1))+"%";el.style.right="auto";
     el.classList.remove("hidden");
    }else{el.classList.add("hidden");el.removeAttribute("src")}
   });
   tuberHide(prefix);
+  let speaker=null;
+  try{
+   const segs=(typeof speechSegments==="function")?speechSegments(sc,hero(sc.hero)):[];
+   const seg=segs.find(function(x){return x.kind==="hero"&&x.hero});
+   if(seg)speaker=seg.hero.id;
+  }catch(e){}
+  if(!speaker&&typeof heroineByWho==="function"){
+   const byWho=heroineByWho(sc.who);if(byWho)speaker=byWho.id;
+  }
+  if(ids.indexOf(speaker)<0)speaker=null;
+  duoState={prefix:prefix,ids:ids,speaker:speaker,
+   panels:ids.map(function(id,i){return{id:id,variant:variants[i]}})};
+  duoPanels(prefix).forEach(function(el,i){
+   if(!el)return;
+   el.classList.toggle("duo-speaking",!!speaker&&ids[i]===speaker);
+   el.classList.toggle("duo-dim",!!speaker&&i<n&&ids[i]!==speaker);
+   el.classList.remove("duo-talking");
+  });
+  duoMouthEls(prefix).forEach(function(m){if(m)m.style.opacity=0});
+  duoLayoutMouths();
   const chip=$(prefix+"-img-chip");
   if(chip){chip.textContent="📷 "+ids.map(id=>hero(id).short).join("＆");chip.classList.remove("hidden")}
  }else{
-  main.classList.remove("duo-left");main.style.width="";
-  extras.forEach(el=>{if(el){el.classList.add("hidden");el.removeAttribute("src");el.style.width="";el.style.left="";el.style.right=""}});
+  duoTalkStop();duoState=null;
+  main.classList.remove("duo-left","duo-speaking","duo-dim","duo-talking");main.style.width="";
+  extras.forEach(el=>{if(el){el.classList.add("hidden");el.classList.remove("duo-speaking","duo-dim","duo-talking");el.removeAttribute("src");el.style.width="";el.style.left="";el.style.right=""}});
+  duoMouthEls(prefix).forEach(function(m){if(m)m.style.opacity=0});
  }
 }
 function dateEncounterScenes(h,p){
@@ -885,8 +983,8 @@ function groupOutingScenes(h,p){
   scenes.push({hero:h.id,group:ids,who:x.name,variant:"date",duoVariant:"date",text:lines[x.id]});
  });
  scenes.push({hero:h.id,group:ids,who:"　",variant:"date",duoVariant:"date",text:p.name+"をみんなで回る。記念写真、誰の隣に立つ？",choices:[
-  {label:h.short+"の隣に立つ",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+3);members.forEach(x=>{if(x.id!==h.id)S.aff[x.id]=clamp(S.aff[x.id]+1)});closing.text="…えへへ、隣、ありがと。みんなとの写真、大事にするね";addLog("みんなでお出かけ、"+h.short+"の隣で記念写真（"+h.short+"好感度+3、全員+1）")}},
-  {label:"真ん中に立って全員と写る",effect:()=>{members.forEach(x=>{S.aff[x.id]=clamp(S.aff[x.id]+2);addRel(x.id,{jealous:-3})});closing.text="みんな笑顔の、いい写真が撮れたね！";addLog("みんなでお出かけ、全員で記念写真（全員好感度+2）")}}
+  {label:h.short+"の隣に立つ",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+3);members.forEach(x=>{if(x.id!==h.id)S.aff[x.id]=clamp(S.aff[x.id]+1)});closing.text={sakura:"…えへへ、隣、ありがと。みんなとの写真、大事にするね",akari:"おっ、隣ゲット！みんなとの写真、最高の一枚にしようぜ！",yuki:"…隣、ありがとうございます。…みんなとの写真、大事にします",rin:"ふふ、隣は私のものね。みんなとの写真、大切にしましょう"}[h.id];addLog("みんなでお出かけ、"+h.short+"の隣で記念写真（"+h.short+"好感度+3、全員+1）")}},
+  {label:"真ん中に立って全員と写る",effect:()=>{members.forEach(x=>{S.aff[x.id]=clamp(S.aff[x.id]+2);addRel(x.id,{jealous:-3})});closing.text={sakura:"みんな笑顔の、いい写真が撮れたね！",akari:"全員笑顔！最高の記念写真だね！",yuki:"…みんな笑顔で、いい写真が撮れましたね",rin:"ふふ、全員笑顔。いい記念写真になったわ"}[h.id];addLog("みんなでお出かけ、全員で記念写真（全員好感度+2）")}}
  ]});
  scenes.push(closing);
  return scenes;
