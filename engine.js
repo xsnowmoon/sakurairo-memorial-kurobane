@@ -147,6 +147,10 @@ function tuberApplyFace(){
    const k=tuberMouth?"mouth":(tuberBlinking?"blink":"smile");
    if(act.dataset.key!==k){act.dataset.key=k;act.src=tuberFullSrc(k);tuberFullKey=k}
    act.style.transition="none";act.style.opacity=1;
+   els.mouthS.style.opacity=0;
+  }else{
+   /* 読み上げ中は、どの表情でも口小パッチを重ねて口パクする */
+   els.mouthS.style.opacity=(tuberMouth===1)?1:0;
   }
   return;
  }
@@ -258,6 +262,8 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  if(hid==="sakura"&&tuberExprOn&&els.full){
   tuberSceneKey=tuberSceneExpr(sc);
   els.base.src=tuberFullSrc("neutral");
+  els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
+  els.mouthS.style.left="36.5%";els.mouthS.style.top="36%";els.mouthS.style.width="22%";
   els.expr.style.opacity=0;els.blush.style.opacity=0;
   els.mouthSmile.style.opacity=0;els.mouthS.style.opacity=0;els.eyes.style.opacity=0;
   els.wrap.style.aspectRatio="2/3";
