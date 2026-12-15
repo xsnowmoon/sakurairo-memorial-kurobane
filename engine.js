@@ -219,7 +219,11 @@ function tuberSceneExpr(sc){
  return byVariant[v]||"neutral";
 }
 function tuberFullSrc(key){return "tuber-sakura/"+key+".webp"}
-Object.keys(SAKURA_EXPR_LABEL).concat(["blink","mouth"]).forEach(function(k){const im=new Image();im.src=tuberFullSrc(k)});
+/* 2.95: 表情画像38枚（約6MB）の先読みは、さくらの表情表示が
+   初めて必要になった時まで遅らせる（起動直後の読み込みを軽くする） */
+let tuberPreloaded=false;
+function tuberPreload(){if(tuberPreloaded)return;tuberPreloaded=true;
+ Object.keys(SAKURA_EXPR_LABEL).concat(["blink","mouth"]).forEach(function(k){const im=new Image();im.src=tuberFullSrc(k)});}
 function tuberActiveFull(els){
  return els.wrap&&els.wrap.dataset.fullActive==="2"&&els.full2?els.full2:els.full;
 }
@@ -248,12 +252,12 @@ function tuberGestureStart(){
  if(typeof kbOn!=="undefined"&&!kbOn)return;
  const gestures=["cheekrest","lookaway","sigh","uwame","armscross"];
  tuberGestureTimer=setInterval(function(){
-  if(!tuberCur.hero||tuberCur.hero!=="sakura"||!tuberExprOn||tuberLipTimer)return;
+  if(!tuberCur.hero||tuberCur.hero!=="sakura"||!tuberExprOn||tuberLipTimer||!tuberCur.speaking)return;
   const g=gestures[Math.floor(Math.random()*gestures.length)];
   tuberSetFull(g,true);
   const back=function(){
    if(tuberLipTimer){tuberGestureBack=setTimeout(back,600);return}
-   if(tuberCur.hero==="sakura"&&tuberSceneKey)tuberSetFull(tuberSceneKey,true);
+   if(tuberCur.hero==="sakura"&&tuberExprOn&&tuberSceneKey)tuberSetFull(tuberSceneKey,true);
   };
   tuberGestureBack=setTimeout(back,1900);
  },7500);
@@ -262,14 +266,21 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  const D=(typeof PNGTUBER!=="undefined")?PNGTUBER[hid]:null;
  const els=tuberEls(prefix);
  if(!D||!els.wrap){tuberHide(prefix);return}
- if(tuberCur.prefix!==prefix||tuberCur.hero!==hid){
+ const sameStage=(tuberCur.prefix===prefix&&tuberCur.hero===hid);
+ if(!sameStage){
   els.base.src=D.img.base;els.blush.src=D.img.blush;els.mouthSmile.src=D.img.mouthSmile;
   els.mouthS.src=D.img.mouthS;els.eyes.src=D.img.eyes;tuberSetGeo(els,D);
  }
- tuberCur={prefix:prefix,hero:hid,expr:tuberExprFor(sc)};
+ /* 2.99: 表情はヒロインのセリフ部分からだけ決める。地の文・主人公・
+    システムの言葉で表情が変わらないようにする */
+ const __segs=(typeof speechSegments==="function")?speechSegments(sc,hero(hid)):[];
+ const __heroText=__segs.filter(function(s){return s.kind==="hero"}).map(function(s){return s.text}).join("");
+ const __scExpr=Object.assign({},sc,{text:__heroText});
+ tuberCur={prefix:prefix,hero:hid,expr:tuberExprFor(__scExpr),sc:sc,speaking:__heroText.length>0};
  tuberMouth=0;tuberGestureStop();
  if(hid==="sakura"&&tuberExprOn&&els.full){
-  tuberSceneKey=tuberSceneExpr(sc);
+  tuberPreload();
+  tuberSceneKey=tuberSceneExpr(__scExpr);
   els.base.src=tuberFullSrc("neutral");
   tuberSetGeo(els,D);
   els.mouthS.src=tuberFullSrc("mouth-open");
@@ -277,20 +288,30 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   els.expr.style.opacity=0;els.blush.style.opacity=0;
   els.mouthSmile.style.opacity=0;els.mouthS.style.opacity=0;els.eyes.style.opacity=0;
   els.wrap.style.aspectRatio="2/3";
-  els.full.style.transition="none";els.full.style.opacity=0;
-  els.full.dataset.key="neutral";els.full.src=tuberFullSrc("neutral");
-  if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0;els.full2.dataset.key=""}
-  els.wrap.dataset.fullActive="1";tuberFullKey="neutral";
   const target=tuberSceneKey;
-  setTimeout(function(){
-   if(tuberCur.hero==="sakura"&&tuberSceneKey===target)tuberSetFull(target,true);
-  },430);
-  tuberGestureStart();
+  const act=tuberActiveFull(els);
+  if(sameStage&&act&&act.style.opacity==="1"&&tuberFullKey){
+   /* 2.95: 連続するさくらのセリフでは無表情に戻さず、
+      今の表情から次の表情へ直接クロスフェードする */
+   if(tuberFullKey!==target)tuberSetFull(target,true);
+  }else{
+   els.full.style.transition="none";els.full.style.opacity=0;
+   els.full.dataset.key="neutral";els.full.src=tuberFullSrc("neutral");
+   if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0;els.full2.dataset.key=""}
+   els.wrap.dataset.fullActive="1";tuberFullKey="neutral";
+   setTimeout(function(){
+    if(tuberCur.hero==="sakura"&&tuberExprOn&&tuberSceneKey===target)tuberSetFull(target,true);
+   },430);
+  }
+  if(tuberCur.speaking)tuberGestureStart();
   if(chipEl){chipEl.textContent="🌸 さくら・"+(SAKURA_EXPR_LABEL[target]||target);chipEl.classList.remove("hidden")}
  }else{
-  tuberSceneKey=null;
-  if(els.full)els.full.style.opacity=0;
-  if(els.full2)els.full2.style.opacity=0;
+  tuberSceneKey=null;tuberFullKey=null;
+  if(els.full){els.full.style.opacity=0;els.full.dataset.key=""}
+  if(els.full2){els.full2.style.opacity=0;els.full2.dataset.key=""}
+  /* 2.95: 表情OFFへ切り替えた直後でも、ベース絵を旧来の動く立ち絵用に
+     戻す（表情画像の上に口パッチがずれて浮く不具合の修正） */
+  els.base.src=D.img.base;els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
   tuberApplyFace();
  }
  els.wrap.classList.remove("hidden");
@@ -735,7 +756,7 @@ else if(!$("novel-img").src){$("novel-img").src="assets/op01.webp";lastStageSrc=
 if(h&&!sc.img)tuberShow("novel",h.id,sc,$("novel-img"),$("novel-img-chip"));else tuberHide("novel");
 const __ni=$("novel-img");__ni.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void __ni.offsetWidth;__ni.classList.add("motion-"+sc.motion)}
 applyImgMotion(__ni);
-const whoTxt=sc.sys?"【システム】":sc.player?pName():(sc.who&&sc.who.trim()?sc.who:(speakKindOf(sc,h).kind==="hero"&&h?h.name:"　"));
+const whoTxt=whoTextOf(sc,h);
 $("novel-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
 curSpeakSc=sc;curSpeakH=h;
 renderWho($("novel-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
@@ -847,7 +868,7 @@ $("game-who").className="who"+(who==="【システム】"?" sys":(S&&who===pName
 const __sc={hero:heroId||null,who:who||"　",text:text,sys:who==="【システム】",player:!!(S&&who===pName()),variant:variant};
 const __h=heroId?hero(heroId):null;
 curSpeakSc=__sc;curSpeakH=__h;
-renderWho($("game-who"),who||"　",false,__sc,__h);
+renderWho($("game-who"),whoTextOf(__sc,__h),false,__sc,__h);
 if(heroId)tuberShow("game",heroId,__sc,$("game-img"),$("game-img-chip"));else tuberHide("game");
 stopSpeak();autoSpeak("game","stage"+Date.now(),__sc,__h);
 typeText($("game-text"),text);
@@ -856,7 +877,7 @@ $("game-choices").classList.add("hidden");$("game-next").classList.add("hidden")
 }
 function startGame(msg){show("screen-game");render();
 ["assets/sakura-smile.webp","assets/sakura-shy.webp","assets/sakura-date.webp","assets/sakura-yukata.webp","assets/sakura-gyouji.webp","assets/sakura-club.webp","assets/sakura-winter.webp","assets/sakura-ski.webp","assets/sakura-sick.webp","assets/sakura-planet.webp","assets/sakura-grad.webp","assets/sakura-ending.webp","assets/akari-smile.webp","assets/akari-shy.webp","assets/akari-date.webp","assets/akari-yukata.webp","assets/akari-gyouji.webp","assets/akari-club.webp","assets/akari-winter.webp","assets/akari-ski.webp","assets/akari-grad.webp","assets/akari-ending.webp","assets/yuki-smile.webp","assets/yuki-shy.webp","assets/yuki-date.webp","assets/yuki-yukata.webp","assets/yuki-gyouji.webp","assets/yuki-club.webp","assets/yuki-winter.webp","assets/yuki-grad.webp","assets/yuki-ending.webp","assets/rin-smile.webp","assets/rin-shy.webp","assets/rin-date.webp","assets/rin-yukata.webp","assets/rin-gyouji.webp","assets/rin-club.webp","assets/rin-winter.webp","assets/rin-grad.webp","assets/rin-ending.webp","assets/sakura-gym.webp","assets/akari-gym.webp","assets/yuki-gym.webp","assets/rin-gym.webp","assets/akari-planet.webp","assets/yuki-planet.webp","assets/rin-planet.webp","assets/yuki-ski.webp","assets/sakura-sea.webp","assets/akari-sick.webp","assets/akari-sea.webp","assets/yuki-sick.webp","assets/yuki-sea.webp","assets/rin-ski.webp","assets/rin-sick.webp","assets/rin-sea.webp"].forEach(src=>{const im=new Image();im.src=src});
-setStage("sakura","桜井 さくら",msg||"さくら「今年もよろしくね、"+pCall("sakura")+"！」","🌸 桜丘黒羽学園・教室","normal")}
+setStage("sakura",msg?"　":"桜井 さくら",msg||"さくら「今年もよろしくね、"+pCall("sakura")+"！」","🌸 桜丘黒羽学園・教室","normal")}
 
 /* ================= PROFILE ================= */
 function openProfile(hid){
@@ -904,7 +925,7 @@ b.onclick=()=>{ch.classList.add("hidden");pickGift(h)};ch.appendChild(b)});
 const cancel=document.createElement("button");cancel.textContent="やっぱりやめる";cancel.onclick=()=>{ch.classList.add("hidden");gameBusy=false;setStage(null,"　","プレゼントはまた今度にしよう。","📅 "+dateLabel(S.turn).text)};ch.appendChild(cancel);
 }
 function pickGift(h){
-setStage(h.id,h.name,"何を渡そう？"+h.short+"の好きな物はプロフィールに書いてあったはず…。","🎁 贈り物は？");
+setStage(h.id,"　","何を渡そう？"+h.short+"の好きな物はプロフィールに書いてあったはず…。","🎁 贈り物は？");
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 GIFTS.forEach(g=>{const b=document.createElement("button");b.textContent=g.name;
 b.onclick=()=>{ch.classList.add("hidden");runGift(h,g)};ch.appendChild(b)});
@@ -947,7 +968,7 @@ function secretEvent(done){
  const hid=(ev.img&&S.met[ev.img])?ev.img:(metIds.length?metIds[rnd(0,metIds.length-1)]:"sakura");const h=hero(hid);
  S.aff[hid]=clamp(S.aff[hid]+4);S.stats.stress=clamp(S.stats.stress-5);S.lastMeet[hid]=S.turn;
  addLog("✨ レアな出会い「"+ev.title+"」（"+h.short+" 好感度+4）");
- playNovel([{hero:hid,who:h.name,variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:hid,who:"　",variant:"smile",text:ev.text}],()=>{show("screen-game");render();done()},"✨ レアな出会い");
+ playNovel([{hero:hid,who:"　",variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:hid,who:"　",variant:"smile",text:ev.text,speechHero:null}],()=>{show("screen-game");render();done()},"✨ レアな出会い");
  return true;
 }
 function soloCommandResult(id,msgs,done){ /* 2.60: 勉強・運動・休養・バイトの一人場面（専用イラスト） */
@@ -1063,7 +1084,7 @@ S.aff[hid]=clamp(S.aff[hid]+5);S.stats.stress=clamp(S.stats.stress-10);S.lastMee
 unlockMem(ev.id);addLog("ほっこりイベント「"+ev.title+"」（"+h.short+" 好感度+5、ストレス-10）");
 const text=ev.text.replaceAll("{hero}",h.short);
 const hv=(S.turn%2===0)?"smile":"shy";
-playNovel([{hero:hid,who:h.name,variant:hv,text:"――ほっこりイベント「"+ev.title+"」"},{hero:hid,who:"　",variant:hv,text}],()=>{show("screen-game");render();done()},"♡ ほっこりイベント");
+playNovel([{hero:hid,who:"　",variant:hv,text:"――ほっこりイベント「"+ev.title+"」"},{hero:hid,who:"　",variant:hv,text,speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:hid}],()=>{show("screen-game");render();done()},"♡ ほっこりイベント");
 return true;
 }
 /* ================= RICE SHOWER（2.50新ストーリー「黒羽に眠る風」・競走馬観世音） ================= */
@@ -1180,7 +1201,7 @@ function localEvent(done,lead){
  const scenes=[];
  if(lead)scenes.push({sys:true,text:lead});
  if(ev.pic)scenes.push({who:"　",img:ev.pic,text:"――"+ev.title+"。その景色を、目に焼き付けた。"});
- scenes.push({hero:hid,who:h.name,variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:hid,who:"　",variant:"smile",text});
+ scenes.push({hero:hid,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:hid,who:"　",variant:"smile",text,speechHero:hid});
  playNovel(scenes,()=>{stopMp3File();show("screen-game");render();done()},"🏮 黒羽の出来事");const LOCAL_SONGS={gohou:"song13",yana:"song36",ayu_shioyaki:"song36",ayu_tsukami:"song36",ozeki_kinenhi:"song30",ungan_zazen:"song37",ungan_kouyou:"song37",ungan_bridge:"song37"};if(LOCAL_SONGS[ev.id])playMp3File("bgm/"+LOCAL_SONGS[ev.id]+".mp3","local");
 }
 /* ================= KUHI（松尾芭蕉の句碑めぐり・大田原市公式ページ掲載の10か所） ================= */
@@ -1211,8 +1232,8 @@ function kuhiEvent(done,lead){
  const scenes=[];
  if(lead)scenes.push({sys:true,text:lead});
  scenes.push({who:"　",img:KUHI_IMGS[k.no],text:"――"+k.spot+"。石に刻まれた句が、静かに迎えてくれた。"});
- scenes.push({hero:hid,who:h.name,variant:"normal",text:"――句碑めぐり（"+S.kuhi.length+" / 10）「"+k.spot+"」"},
- {hero:hid,who:"　",variant:"normal",text:k.spot+"へ。石に刻まれた句を、"+h.short+"と声に出して読んだ。\n\n「"+k.haiku+"」\n\n"+k.note},
+ scenes.push({hero:hid,who:"　",variant:"normal",text:"――句碑めぐり（"+S.kuhi.length+" / 10）「"+k.spot+"」"},
+ {hero:hid,who:"　",variant:"normal",speechHero:null,text:k.spot+"へ。石に刻まれた句を、"+h.short+"と声に出して読んだ。\n\n「"+k.haiku+"」\n\n"+k.note},
  {hero:hid,who:h.name,variant:"smile",text:doneAll?"…これで10か所、全部回りましたね。黒羽の町が、少しだけ私たちの町になった気がします":"あと"+(10-S.kuhi.length)+"か所ですね。…全部回れたら、きっと黒羽のことがもっと好きになります"});
  if(doneAll)scenes.push({sys:true,text:"🎉 句碑10か所をすべて巡りました！実績「句碑めぐり制覇」を達成。思い出がアルバムに追加されました。"});
  playNovel(scenes,()=>{if(doneAll){unlockMem("mem_kuhi");unlockAch("kuhi_master")}show("screen-game");render();done()},"🗿 句碑めぐり");
@@ -1624,7 +1645,7 @@ b.onclick=()=>{ch.classList.add("hidden");pickPlace(h)};ch.appendChild(b)});
 const cancel=document.createElement("button");cancel.textContent="やっぱりやめる";cancel.onclick=()=>{ch.classList.add("hidden");gameBusy=false;setStage(null,"　","デートはまた今度にしよう。","📅 "+dateLabel(S.turn).text)};ch.appendChild(cancel);
 }
 function pickPlace(h){
-setStage(h.id,h.name,"行き先を選ぼう。相手の好みが大事。誘いが成功するかは、好感度・信頼度・魅力で決まるよ。お金も必要だ。","💌 行き先は？");
+setStage(h.id,"　","行き先を選ぼう。相手の好みが大事。誘いが成功するかは、好感度・信頼度・魅力で決まるよ。お金も必要だ。","💌 行き先は？");
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 const month=dateLabel(S.turn).month;const summer=month>=6&&month<=8;
 PLACES.filter(p=>((p.id!=="sea"&&p.id!=="pool"&&p.id!=="river")||summer)&&(p.id!=="room"||(S.aff[h.id]>=60&&relOf(h.id).close>=35))).forEach(p=>{const b=document.createElement("button");b.textContent=p.name+"｜"+p.desc+"（"+dateCost(p.id)+"円）";
@@ -1646,7 +1667,7 @@ if(!chanceRoll(chance)){
  ],()=>{show("screen-game");render();gameBusy=false;nextTurn()},"💌 デートの誘い");
  return;
 }
-if(S.money<cost){toast("お金が足りない！（必要 "+cost+"円／所持 "+S.money+"円）バイトで稼ごう");gameBusy=false;setStage(h.id,h.name,"財布の中身が足りなかった…。バイトで稼いでから誘おう。","💸 お金不足");return}
+if(S.money<cost){toast("お金が足りない！（必要 "+cost+"円／所持 "+S.money+"円）バイトで稼ごう");gameBusy=false;setStage(h.id,"　","財布の中身が足りなかった…。バイトで稼いでから誘おう。","💸 お金不足");return}
 S.money-=cost;
 const liked=h.like.includes(p.id);
 S.lastMeet[h.id]=S.turn;S.dates++;S.stats.stress=clamp(S.stats.stress-6);addHurt(h.id,-15);rippleHurt(h.id,6);
@@ -1769,7 +1790,7 @@ function sickRest(done){
  const vis=HEROINES.filter(h=>S.met[h.id]&&S.aff[h.id]>=55&&relOf(h.id).trust>=35).sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];
  if(vis){addRel(vis.id,{aff:6,trust:8,close:8});S.lastMeet[vis.id]=S.turn;addHurt(vis.id,-15);pushHistory(vis.id,"visit","見舞いに来てくれた日");unlockMem("mem_visit");unlockAch("visit");addLog(vis.short+"が見舞いに来てくれた。体力が回復した");
   playNovel([
-   {sys:true,text:"休養中――インターホンが鳴りました。"},
+   {who:"　",text:"休養中――インターホンが鳴りました。"},
    {player:true,img:"assets/sick-bed.webp",text:"…誰だろう。こんな時に…"},
    {hero:vis.id,who:vis.name,variant:"sick",text:"お見舞いに来たよ。…ほら、おかゆとスポーツドリンク。無理ばっかりして…心配したんだから"},
    {player:true,text:"ありがとう…。来てくれて、本当に嬉しい。"},
@@ -1797,14 +1818,14 @@ function openContact(){
 }
 function pickContactMethod(h){
  const st=profStageOf(h.id);
- setStage(h.id,h.name,"どうやって連絡する？","📱 電話・メール");
+ setStage(h.id,"　","どうやって連絡する？","📱 電話・メール");
  const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
  if(st>=4){const b=document.createElement("button");b.textContent="📱 電話をかける";b.onclick=()=>{pickContactTopic(h,"tel")};ch.appendChild(b)}
  const b2=document.createElement("button");b2.textContent="✉️ メールを送る";b2.onclick=()=>{pickContactTopic(h,"mail")};ch.appendChild(b2);
  contactCancel(ch);
 }
 function pickContactTopic(h,method){
- setStage(h.id,h.name,method==="tel"?"電話がつながった。何を話そう？":"メールを書いている。何を送ろう？","📱 電話・メール");
+ setStage(h.id,"　",method==="tel"?"電話がつながった。何を話そう？":"メールを書いている。何を送ろう？","📱 電話・メール");
  const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
  CONTACT_TOPICS.forEach(t=>{const b=document.createElement("button");b.textContent=t.name;b.onclick=()=>{ch.classList.add("hidden");runContact(h,method,t)};ch.appendChild(b)});
 }
@@ -1819,7 +1840,7 @@ function runContact(h,method,topic){
  pushHistory(h.id,method==="tel"?"phone":"mail",method==="tel"?"電話で話した日":"メールをやりとりした日");
  addLog(h.short+"に"+(method==="tel"?"電話":"メール")+"した（親密度・信頼度アップ）");chime();checkProfileUnlocks();
  const scenes=[
-  {sys:true,text:method==="tel"?"電話をかけた。数コールで、彼女が出た。":"メールを送った。しばらくして、返信が来た。"},
+  {who:"　",text:method==="tel"?"電話をかけた。数コールで、彼女が出た。":"メールを送った。しばらくして、返信が来た。"},
   {player:true,text:topic.player},
   {hero:h.id,who:h.name,variant:method==="tel"?"smile":"shy",text:CONTACT_REPLIES[h.id][topic.id]}
  ];
@@ -1837,8 +1858,8 @@ function bonusEvent(cmdId,done){
  if(S.kuhi&&S.kuhi.length<10&&Math.random()<0.5){kuhiEvent(done,null)}else{localEvent(done,null)}
 }
 function evBlackSwan(done){S.flags.swanDone=true;unlockMem("mem_swan");const h=hero("yuki");
- playNovel([{sys:true,img:"assets/op03.webp",text:"ある月夜のこと――満月の光に誘われるように、羽田沼のほとりまで足を延ばした。隣には、月島ゆき。"},
- {hero:"yuki",who:"　",variant:"smile",text:"静かだね……。水面が、月を映して銀色に揺れてる"},
+ playNovel([{who:"　",img:"assets/op03.webp",text:"ある月夜のこと――満月の光に誘われるように、羽田沼のほとりまで足を延ばした。隣には、月島ゆき。"},
+ {hero:"yuki",who:"月島 ゆき",variant:"smile",text:"静かだね……。水面が、月を映して銀色に揺れてる"},
  {hero:"yuki",who:"月島 ゆき",text:"……見て。あれ、白鳥……でも、黒い…？"},
  {who:"　",img:"assets/op03.webp",text:"月明かりの中、黒い白鳥が一羽、音もなく水面を滑っていた。白鳥は白いものだと思っていた。でも、確かに――黒い。"},
  {hero:"yuki",who:"月島 ゆき",text:"羽田沼の黒い白鳥は、見た人に幸運を運ぶって言い伝えがあるんです。……ふふ、内緒だよ。騒ぐと、逃げちゃうから"},
@@ -1878,7 +1899,7 @@ function extraEvent(done){
 }
 function evUmbrella(h,done){S.flags.umbrellaDone=true;unlockMem("mem_umbrella");
  const a=S.aff[h.id];
- const scenes=[{sys:true,text:"夕方、突然の雨。傘は一本しか持っていない。"},
+ const scenes=[{who:"　",text:"夕方、突然の雨。傘は一本しか持っていない。"},
  {hero:h.id,who:"　",variant:"shy",text:"帰り道、"+h.name+"が軒下で雨宿りをしていた。傘は、持っていないようだ。"},
  {player:true,text:"…ねえ、よかったら、半分入る？"}];
  if(a<30){scenes.push({hero:h.id,who:h.name,text:"…ううん、大丈夫。もうすぐ止むと思うから。…ありがとう、気持ちだけ"},
@@ -1900,7 +1921,7 @@ function evUmbrella(h,done){S.flags.umbrellaDone=true;unlockMem("mem_umbrella");
   S.lastMeet[h.id]=S.turn;pushHistory(h.id,"umbrella","雨の日の相合傘");addLog("雨の日に"+h.short+"と相合傘（好感度"+a+"での分岐）");show("screen-game");render();done()},"☂️ 雨の日の相合傘");
 }
 function evRiver(h,done){S.flags.riverDone=true;visitSpot("nakagawa");unlockMem("mem_river");unlockMem("mem_op03");
- playNovel([{sys:true,text:"真夏の日曜日。黒羽の那珂川へ、川遊びに行くことになった。",img:"assets/op03.webp"},
+ playNovel([{who:"　",text:"真夏の日曜日。黒羽の那珂川へ、川遊びに行くことになった。",img:"assets/op03.webp"},
  {hero:h.id,who:"　",variant:"sea",text:"澄んだ流れと、緑の山々。河原に着くなり、"+h.short+"の目が輝いた。"},
  {hero:h.id,who:h.name,variant:"sea",text:"見て見て！水、すっごく冷たくて気持ちいい！…ねえ、向こうで鮎の塩焼き売ってるよ？"},
  {who:"　",text:"どうする？",choices:[
@@ -1909,7 +1930,7 @@ function evRiver(h,done){S.flags.riverDone=true;visitSpot("nakagawa");unlockMem(
  {hero:h.id,who:h.name,variant:"smile",text:"黒羽の鮎って、やっぱり格別だね。…今日は誘ってくれてありがとう。また来年も、来ようね"}],
  ()=>{S.lastMeet[h.id]=S.turn;pushHistory(h.id,"river","那珂川で川遊びした日");addLog("那珂川へ"+h.short+"と川遊びに行った（鮎の塩焼き）");show("screen-game");render();done()},"🎣 那珂川の川遊び")}
 function evCamp(done){S.flags.campDone=true;visitSpot("kagetsu");unlockMem("mem_camp");const h=hero("akari");
- playNovel([{sys:true,text:"夏休み。あかりのテニス部は、町内のホテル花月で合宿をしている。"},
+ playNovel([{who:"　",text:"夏休み。あかりのテニス部は、町内のホテル花月で合宿をしている。"},
  {hero:"akari",who:"　",variant:"gym",text:"練習帰りのあかりと、ホテル花月の前でばったり会った。"},
  {hero:"akari",who:"星野 あかり",variant:"gym",text:"あ、"+pCall("akari")+"！見て見て、合宿で真っ黒に日焼けしちゃった。花月のご飯が美味しくて、つい食べすぎちゃうんだよね"},
  {who:"　",text:"どうする？",choices:[
@@ -2166,7 +2187,7 @@ function startFireworksShow(cb){
   catch(e){if(cb)cb()}
 }
 function evFireworks(h,done){S.flags.fireworksDone=true;S.flags.fireworksYear=gradeOf(S.turn); /* 2.91: 花火大会は年に1回 */visitSpot("fireworks");unlockMem("mem_fireworks");unlockMem("mem_op07");
- playNovel([{sys:true,img:"assets/op07.webp",text:"8月。芭蕉の里くろばね夏まつりの夜。フィナーレは市民花火大会だ。"},
+ playNovel([{who:"　",img:"assets/op07.webp",text:"8月。芭蕉の里くろばね夏まつりの夜。フィナーレは市民花火大会だ。"},
  {hero:h.id,who:"　",variant:"yukata",text:"浴衣姿の"+h.name+"と、那珂川の河原へ。人混みの中、はぐれないよう自然と距離が近づく。"},
  {hero:h.id,who:h.name,variant:"yukata",text:"ねえ、花火が始まったら…あそこの土手がよく見えるんだよ。…二人で、行こう？"},
  {who:"　",text:"どうする？",choices:[
@@ -2177,7 +2198,7 @@ function evFireworks(h,done){S.flags.fireworksDone=true;S.flags.fireworksYear=gr
  /* 2.80: 会話が終わったら打ち上げ花火の演出を挟み、「もどる」で戻ってから完了処理（週の進行）へ進む */
  ()=>{startFireworksShow(()=>{S.lastMeet[h.id]=S.turn;pushHistory(h.id,"fireworks","くろばね夏まつりの花火");addLog("芭蕉の里くろばね夏まつり・市民花火大会に"+h.short+"と行った");show("screen-game");render();done()})},"🎆 くろばね夏まつり・市民花火大会")}
 function evRainShelter(h,done){S.flags.shelterDone=true;
- playNovel([{sys:true,text:"急な夕立。駅前の軒下で雨宿りすることになった。"},
+ playNovel([{who:"　",text:"急な夕立。駅前の軒下で雨宿りすることになった。"},
  {hero:h.id,who:h.name,variant:"shy",text:"わあ…すごい雨。…しばらく止みそうにないね"},
  {who:"　",text:"どうする？",choices:[
   {label:"温かい飲み物を買ってくる（300円）",effect:()=>{if(S.money>=300){S.money-=300;S.aff[h.id]=clamp(S.aff[h.id]+6);addRel(h.id,{close:5})}else{S.aff[h.id]=clamp(S.aff[h.id]+3)}}},
@@ -2626,10 +2647,10 @@ function debugPlayNo(raw){
  if(no==="FW-001"){__adminNextNo="FW-001";evFireworks(hero("sakura"),done);return}
  if(m=no.match(/^EV-(\d+)$/)){const fn=scheduledMap()[+m[1]];if(!fn){toast("その週の行事はありません");show("screen-game");render();return}__adminNextNo="EV-"+String(+m[1]).padStart(2,"0");fn(done);return}
  if(m=no.match(/^ST-(SAKURA|AKARI|YUKI|RIN)-(\d+)$/)){const hid=m[1].toLowerCase();const ch=(STORY[hid]||[])[+m[2]-1];if(!ch){toast("その章はありません");return}__adminNextNo="ST-"+hid+"-"+m[2];playNovel([{hero:hid,who:"　",text:"――"+hero(hid).name+"の物語「"+ch.title+"」"}].concat(ch.scenes),done,"📖 "+hero(hid).short+"の物語");return}
- if(m=no.match(/^HK-(.+)$/)){const ev=HOKKORI.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのほっこりイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="HK-"+ev.id;playNovel([{hero:h.id,who:h.name,variant:"smile",text:"――ほっこりイベント「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short)}],done,"♡ ほっこりイベント");return}
- if(m=no.match(/^LC-(.+)$/)){const ev=LOCAL_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("その地域イベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="LC-"+ev.id;playNovel([{hero:h.id,who:h.name,variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short)}],done,"🏮 黒羽の出来事");return}
+ if(m=no.match(/^HK-(.+)$/)){const ev=HOKKORI.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのほっこりイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="HK-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"smile",text:"――ほっこりイベント「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:h.id}],done,"♡ ほっこりイベント");return}
+ if(m=no.match(/^LC-(.+)$/)){const ev=LOCAL_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("その地域イベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="LC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:h.id}],done,"🏮 黒羽の出来事");return}
  if(m=no.match(/^KB-(\d+)$/)){S.kuhi=KUHI.slice(0,Math.max(0,+m[1]-1)).map(k=>k.no);kuhiEvent(done,null);return}
- if(m=no.match(/^SC-(.+)$/)){const ev=SECRET_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのレアイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="SC-"+ev.id;playNovel([{hero:h.id,who:h.name,variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text}],done,"✨ レアな出会い");return}
+ if(m=no.match(/^SC-(.+)$/)){const ev=SECRET_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのレアイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="SC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text,speechHero:null}],done,"✨ レアな出会い");return}
  if(m=no.match(/^CU-(.+)$/)){const cs=(ADMIN.custom||[]).find(c=>(c.no||"").toUpperCase()===no);if(!cs){toast("そのカスタムストーリーはありません");return}const scenes=cs.scenes.map(sc=>({hero:sc.hero||cs.hero||undefined,who:sc.who||undefined,variant:sc.variant||undefined,img:sc.img||undefined,sys:!!sc.sys,player:!!sc.player,text:sc.text||"",choices:Array.isArray(sc.choices)?sc.choices.map(c=>({label:c.label||"つぎへ",effect:()=>applyAdminFx(c.fx)})):undefined}));scenes.__no=cs.no;playNovel(scenes,done,"✒️ "+(cs.title||"カスタムストーリー"));return}
  if(m=no.match(/^N-0([1-5])$/)){
   const n=nurseState();const k=+m[1];
@@ -2954,7 +2975,7 @@ else if(!$("game-img").src){$("game-img").src="assets/op01.webp";lastStageSrc="a
 if(h&&!sc.img)tuberShow("game",h.id,sc,$("game-img"),$("game-img-chip"));else tuberHide("game");
 const gi=$("game-img");gi.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void gi.offsetWidth;gi.classList.add("motion-"+sc.motion)}
 applyImgMotion(gi);
-const whoTxt=sc.sys?"【システム】":sc.player?pName():(sc.who&&sc.who.trim()?sc.who:(speakKindOf(sc,h).kind==="hero"&&h?h.name:"　"));
+const whoTxt=whoTextOf(sc,h);
 $("game-who").className="who"+(sc.sys?" sys":sc.player?" player":"");
 curSpeakSc=sc;curSpeakH=h;
 renderWho($("game-who"),whoTxt,!!(h&&!sc.player&&!sc.sys),sc,h);
@@ -3259,7 +3280,8 @@ function speakJa(text,hooks,pitch){
   return true;
  }catch(e){return false}
 }
-function stopSpeak(){try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}tuberTalkStop()}
+let speakGen=0;
+function stopSpeak(){speakGen++;speakingKind=null;try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}tuberTalkStop()}
 const SPEAK_RATES=[0.75,1,1.25,1.5,1.75,2];
 let speakRate=1,lastSpeakEl=null;
 try{const sr=parseFloat(localStorage.getItem("sakura-memorial-speakrate-v1"));if(SPEAK_RATES.includes(sr))speakRate=sr}catch(e){}
@@ -3284,50 +3306,121 @@ function heroineByWho(who){
  const w=(who||"").trim();if(!w)return null;
  return HEROINES.find(function(x){return x.name===w||x.short===w})||null;
 }
-function quoteText(tx){
- const qs=[];const re=/「([^」]*)」/g;let m;
- while((m=re.exec(tx||""))!==null)if(m[1].trim())qs.push(m[1].trim());
- return qs.join(" ");
-}
-/* 話者の判定：絵に出ているヒロインではなく、名前欄（who）で決める。
-   名前欄がヒロインならそのセリフ、空白・主人公・システム・他の人物は
-   ナレーション。地の文に「」のセリフが混ざる場合は「」の中だけを読む */
-function speakKindOf(sc,h){
- if(!sc||sc.player||sc.sys)return{kind:"narra",hero:null};
+/* 2.99: セリフ枠の言葉を「ナレーション（地の文・主人公・システム・他の人物）」と
+「ヒロインのセリフ」に文節単位で区分けする。
+・名前欄がヒロインでも、題名カード（――○○イベント「…」）はナレーション。
+・ヒロインのセリフの中の引用（「幼なじみ」だよね等）はセリフの一部として読む。
+・地の文の中の「」は、場面のヒロイン（sc.hero／sc.speechHero）の発話として
+ヒロイン側で読む。ただし名詞の引用（道の駅「那須与一の郷」に等）や
+他の人物の発話（sc.speechHero=null を指定した場面）はナレーション。
+読み上げ・名前表示・スピーカーマーク・表情・口パクは全てこの区分けに従う。 */
+function speechSegments(sc,h){
+ const tx=(sc&&sc.text)||"";
+ const narra=function(t){return{kind:"narra",hero:null,text:t}};
+ const heroSeg=function(hh,t){return{kind:"hero",hero:hh,text:t}};
+ if(!sc||sc.player||sc.sys)return[narra(tx)];
  const byWho=heroineByWho(sc.who);
  if(byWho){
-  const tx=sc.text||"";
-  const q=(tx.indexOf("「")>=0&&tx.replace(/「[^」]*」/g,"").trim().length>0)?quoteText(tx):"";
-  return{kind:"hero",hero:byWho,quote:q};
+  if(/^――[^。\n]{0,30}「[^」]*」\s*$/.test(tx.trim()))return[narra(tx)]; /* 題名カードはナレーション */
+  const m=tx.match(/^([\s\S]*?)「([^」]*)」([\s\S]*)$/);
+  if(!m)return[heroSeg(byWho,tx)];
+  const pre=m[1],quote=m[2],post=m[3];
+  const preName=(pre.trim()===byWho.short||pre.trim()===byWho.name);
+  /* セリフの中の引用（…って約束した／「幼なじみ」だよね等）は全体がセリフ */
+  if(/^(って|だよね|だよ|という|なんて|みたい)/.test(post))return[heroSeg(byWho,tx)];
+  if(preName||pre.trim()===""){
+   /* 名前「セリフ」＋地の文（少し寂しそうに笑った。等） */
+   const segs=[heroSeg(byWho,quote)];
+   if(post.trim()){
+    if(/(た|だった|である|いた|あった|見えた|聞こえた|なった|できた|過ぎた|ていた)。?\s*$/.test(post.trim())&&!/[よねわなか！？]\s*$/.test(post.trim()))segs.push(narra(post));
+    else segs[0]=heroSeg(byWho,tx); /* 「伝説…」――神話よ のようなセリフの続き */
+   }
+   return segs;
+  }
+  const preStrip=pre.replace(new RegExp("(^|[。\n])\\s*(?:"+byWho.short+"|"+byWho.name+")\\s*$"),"$1");
+  if(/[。\n]\s*$/.test(preStrip)||/(言った|微笑んだ|笑った|切り出した|答えた|つぶやいた|ささやいた)。?\s*$/.test(preStrip.trim())){
+   /* 地の文＋「セリフ」（＋地の文） */
+   const segs=[];
+   const preNar=preStrip;
+   if(preNar.trim())segs.push(narra(preNar));
+   segs.push(heroSeg(byWho,quote));
+   if(post.trim())segs.push(narra(post));
+   return segs;
+  }
+  return[heroSeg(byWho,tx)]; /* セリフの途中の引用 */
  }
- if(sc.who&&sc.who.trim())return{kind:"narra",hero:null};
- if(h&&(sc.text||"").trim().indexOf("「")===0)return{kind:"hero",hero:h,quote:quoteText(sc.text)};
- return{kind:"narra",hero:null};
-}
-function isHeroineSc(sc,h){return speakKindOf(sc,h).kind==="hero"}
-/* 2.90：自動読み上げは場面の種類で分ける。ヒロインの会話はキャラ別の高さで口パクつき、
-   地の文・主人公・システムはナレーションとして高さ1.0で読む（口パクなし） */
-let speakingKind=null;
-function speakSceneText(sc,h,info){
- const full=speakTextOf(sc,info.hero||h).trim();
- if(info.quote){
-  const qsc=Object.assign({},sc,{text:info.quote});
-  return speakTextOf(qsc,info.hero||h).trim()||full;
+ if(sc.who&&sc.who.trim())return[narra(tx)]; /* 他の人物（保健室の先生等）はナレーション側 */
+ /* 名前欄が空白：地の文と、その中のヒロインの発話を分ける */
+ if(/^――[^。\n]*「[^」]*」\s*$/.test(tx.trim()))return[narra(tx)]; /* 題名カード */
+ const speechHero=("speechHero" in sc)?(sc.speechHero?hero(sc.speechHero):null):h;
+ if(!speechHero||tx.indexOf("「")<0&&tx.indexOf("『")<0)return[narra(tx)];
+ const segs=[];const re=/「([^」]*)」|『([^』]*)』/g;let last=0,m;
+ while((m=re.exec(tx))!==null){
+  const quote=(m[1]!==undefined?m[1]:m[2])||"";
+  const pre=tx.slice(last,m.index);
+  const post=tx.slice(m.index+m[0].length);
+  /* 名詞・題名の引用は発話ではない（道の駅「…」に／せき止めた「やな」に等） */
+  const embedded=(quote.length<=14&&!/[。！？…]/.test(quote)&&/^[にへをはがでとのも、]/.test(post)&&!/^と(さくら|あかり|ゆき|りん|彼女)/.test(post)&&!/(言った|微笑んだ|笑った|答えた|つぶやいた)。?\s*$/.test(pre.trim()))
+   ||(m[0].charAt(0)==="『"&&quote.length<=12&&!/[、。！？…]/.test(quote)&&/は\s*$/.test(pre.trim()));
+  if(embedded){continue}
+  if(pre.trim())segs.push(narra(pre));
+  if(quote.trim())segs.push(heroSeg(speechHero,quote));
+  last=m.index+m[0].length;
  }
- return full;
+ const tail=tx.slice(last);
+ if(tail.trim())segs.push(narra(tail));
+ return segs.length?segs:[narra(tx)];
 }
-function doSpeakScene(sc,h){
+function speakKindOf(sc,h){
+ const segs=speechSegments(sc,h);
+ const hasHero=segs.some(function(s){return s.kind==="hero"});
+ const hasNarra=segs.some(function(s){return s.kind==="narra"&&s.text.trim()});
+ const heroSeg=segs.find(function(s){return s.kind==="hero"});
+ return{kind:hasHero&&hasNarra?"mixed":hasHero?"hero":"narra",hero:heroSeg?heroSeg.hero:null,segments:segs};
+}
+function isHeroineSc(sc,h){return speechSegments(sc,h).some(function(s){return s.kind==="hero"})}
+/* 名前欄の表示：システム／主人公／他の人物はそのまま。ヒロイン名は
+   セリフを含む場面だけに出し、純粋な地の文・題名カードでは出さない */
+function whoTextOf(sc,h){
+ if(!sc)return"　";
+ if(sc.sys)return"\u3010\u30b7\u30b9\u30c6\u30e0\u3011";
+ if(sc.player)return pName();
  const info=speakKindOf(sc,h);
- const t=speakSceneText(sc,h,info);if(!t)return false;
- if(info.kind==="hero"){
-  if(!speakHero)return false;
-  lastSpeakPitch=speakPitchFor(sc,info.hero);speakingKind="hero";
-  speakJa(t,{onstart:function(){tuberTalkStart()},onend:function(){speakingKind=null;tuberTalkStop()}},lastSpeakPitch);
- }else{
-  if(!speakNarra)return false;
-  lastSpeakPitch=1.0;speakingKind="narra";
-  speakJa(t,{onend:function(){speakingKind=null}},1.0);
+ if(sc.who&&sc.who.trim()){
+  if(heroineByWho(sc.who)&&info.kind==="narra")return"　";
+  return sc.who;
  }
+ if(info.kind==="hero"&&info.hero)return info.hero.name;
+ return"　";
+}
+/* 2.90：自動読み上げは区分けで分ける。ヒロインのセリフはキャラ別の高さで
+   口パクつき、地の文・主人公・システムはナレーションとして高さ1.0で読む。
+   混在する場面は、表示順に文節ごとに声を切り替えて読む（2.99） */
+let speakingKind=null;
+function doSpeakScene(sc,h){
+ const segs=speechSegments(sc,h).filter(function(s){
+  if(!s.text||!s.text.trim())return false;
+  return s.kind==="hero"?speakHero:speakNarra;
+ });
+ if(!segs.length)return false;
+ const gen=++speakGen;
+ let i=0;
+ const next=function(){
+  if(gen!==speakGen)return;
+  if(i>=segs.length){speakingKind=null;tuberTalkStop();return}
+  const s=segs[i++];
+  const t=speakTextOf(Object.assign({},sc,{text:s.text}),s.hero||h).trim();
+  if(!t){next();return}
+  speakingKind=s.kind;
+  if(s.kind==="hero"){
+   lastSpeakPitch=speakPitchFor(sc,s.hero);
+   speakJa(t,{onstart:function(){if(gen===speakGen)tuberTalkStart()},onend:function(){tuberTalkStop();next()}},lastSpeakPitch);
+  }else{
+   lastSpeakPitch=1.0;tuberTalkStop();
+   speakJa(t,{onend:function(){next()}},1.0);
+  }
+ };
+ next();
  return true;
 }
 function autoSpeak(screen,idx,sc,h){
@@ -3363,19 +3456,30 @@ function toggleSpeakAuto(){toggleSpeakHero()}
 /* 2.88：ヒロインの名前の横に出す読み上げアイコン（🔊／🔇）。
    ヒロインの会話のときだけ出す。押すとON／OFFが切り替わり、設定は保存される */
 let curSpeakSc=null,curSpeakH=null;
+/* 2.99: スピーカーマークは区分けと一致させる。地の文とセリフが混ざる場面では
+   ナレーション用とヒロイン用のマークを両方出し、それぞれのON/OFFを示す */
+function speakIconLabel(kind,mixed){
+ const on=(kind==="hero"?speakHero:speakNarra);
+ return (on?"🔊":"🔇")+(mixed?(kind==="hero"?"ヒロイン":"ナレーション"):"");
+}
 function renderWho(el,whoTxt,isHeroine,sc,h){
  if(!el)return;
- const info=sc?speakKindOf(sc,h):{kind:isHeroine?"hero":"narra"};
+ const kinds=[];
+ if(sc){speechSegments(sc,h).forEach(function(sg){if(sg.text&&sg.text.trim()&&kinds.indexOf(sg.kind)<0)kinds.push(sg.kind)})}
+ if(!kinds.length)kinds.push(isHeroine?"hero":"narra");
  el.textContent=whoTxt;
- const b=document.createElement("button");
- b.type="button";b.className="speak-ico";b.dataset.kind=info.kind;
- b.setAttribute("aria-label",(info.kind==="hero"?"ヒロイン":"ナレーション")+"読み上げのON／OFF");
- b.title=(info.kind==="hero"?"ヒロイン":"ナレーション")+"読み上げ";
- b.textContent=(info.kind==="hero"?speakHero:speakNarra)?"🔊":"🔇";
- b.onclick=function(e){if(e)e.stopPropagation();if(info.kind==="hero")toggleSpeakHero();else toggleSpeakNarra()};
- el.appendChild(b);
+ const mixed=kinds.length>1;
+ kinds.forEach(function(kind){
+  const b=document.createElement("button");
+  b.type="button";b.className="speak-ico";b.dataset.kind=kind;b.dataset.mixed=mixed?"1":"";
+  b.setAttribute("aria-label",(kind==="hero"?"ヒロイン":"ナレーション")+"読み上げのON／OFF");
+  b.title=(kind==="hero"?"ヒロイン":"ナレーション")+"読み上げ";
+  b.textContent=speakIconLabel(kind,mixed);
+  b.onclick=function(e){if(e)e.stopPropagation();if(kind==="hero")toggleSpeakHero();else toggleSpeakNarra()};
+  el.appendChild(b);
+ });
 }
-function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=(b.dataset.kind==="hero"?speakHero:speakNarra)?"🔊":"🔇"})}
+function refreshSpeakIcons(){document.querySelectorAll(".speak-ico").forEach(function(b){b.textContent=speakIconLabel(b.dataset.kind,!!b.dataset.mixed)})}
 function toggleSpeakIcon(){toggleSpeakHero()}
 function speakFrom(elId){lastSpeakEl=elId;
  const el=$(elId);if(!el)return;
@@ -3400,6 +3504,13 @@ if($("set-tuber-expr"))$("set-tuber-expr").onclick=function(){
  tuberExprOn=!tuberExprOn;
  try{localStorage.setItem("sakura-memorial-tuber-expr-v1",tuberExprOn?"1":"0")}catch(e){}
  refreshTuberExprBtn();
+ /* 2.95: 切替を表示中のさくらにも即時反映する */
+ if(tuberCur.hero==="sakura"&&tuberCur.prefix&&tuberCur.sc){
+  const __els=tuberEls(tuberCur.prefix);
+  const __img=$(tuberCur.prefix==="novel"?"novel-img":"game-img");
+  const __chip=$(tuberCur.prefix==="novel"?"novel-img-chip":"game-img-chip");
+  if(__els.wrap&&!__els.wrap.classList.contains("hidden"))tuberShow(tuberCur.prefix,"sakura",tuberCur.sc,__img,__chip);
+ }
  toast(tuberExprOn?"さくらの表情・しぐさON：場面に合わせて切り替わります":"さくらの表情・しぐさOFF");
 };
 refreshTuberExprBtn();
