@@ -742,6 +742,149 @@ function applyOpImg(scs,no){
  if(!img||!scs||!scs.length)return scs;
  return scs.map((c,i)=>i===0?Object.assign({},c,{img:img}):c);
 }
+
+/* 3.01: 2人並び表示。scene.duo に相手ヒロインIDを指定すると左右に並ぶ */
+function applyDuo(prefix,sc){
+ const main=$(prefix+"-img");
+ const extras=[$(prefix+"-img2"),$(prefix+"-img3"),$(prefix+"-img4")];
+ if(!main||!extras[0])return;
+ const ids=sc&&Array.isArray(sc.group)&&sc.group.length>=2?sc.group.slice(0,4):(sc&&sc.duo?[sc.hero,sc.duo]:null);
+ if(ids){
+  const n=ids.length,w=100/n;
+  main.classList.add("duo-left");main.style.width=w+"%";
+  extras.forEach((el,i)=>{
+   if(!el)return;
+   if(i<n-1){
+    el.src=heroImgBy(hero(ids[i+1]),pickVariant(ids[i+1],sc.duoVariant||"date"));
+    el.style.width=w+"%";el.style.left=(w*(i+1))+"%";el.style.right="auto";
+    el.classList.remove("hidden");
+   }else{el.classList.add("hidden");el.removeAttribute("src")}
+  });
+  tuberHide(prefix);
+  const chip=$(prefix+"-img-chip");
+  if(chip){chip.textContent="📷 "+ids.map(id=>hero(id).short).join("＆");chip.classList.remove("hidden")}
+ }else{
+  main.classList.remove("duo-left");main.style.width="";
+  extras.forEach(el=>{if(el){el.classList.add("hidden");el.removeAttribute("src");el.style.width="";el.style.left="";el.style.right=""}});
+ }
+}
+function dateEncounterScenes(h,p){
+ const others=HEROINES.filter(x=>x.id!==h.id&&S.met[x.id]);
+ if(!others.length)return [];
+ const hot=others.some(x=>(S.aff[x.id]||0)>=60);
+ if(Math.random()>=(hot?0.5:0.35))return [];
+ /* 好感度が高い子ほど鉢合わせやすい */
+ let pool=[];others.forEach(x=>{const w=1+Math.floor((S.aff[x.id]||0)/20);for(let i=0;i<w;i++)pool.push(x)});
+ const o=pool[Math.floor(Math.random()*pool.length)];
+ unlockMem("mem_duo_date");
+ const rival=(S.aff[o.id]||0)>=60;
+ const awkward=(S.aff[o.id]||0)>=80;
+ if(awkward){addRel(o.id,{jealous:12});addHurt(o.id,8)}
+ else if(rival){addRel(o.id,{jealous:6});addHurt(o.id,3)}
+ const greet={
+  sakura:"あれ、"+pCall("sakura")+"？…あ、デート中だったんだ。ごめんね、邪魔しちゃって",
+  akari:"おっ、"+pCall("akari")+"じゃん！…あー、デート中か。いいねいいね、青春だね！",
+  yuki:"…あ、"+pCall("yuki")+"さん。…お二人で、お出かけですか。…お邪魔しました",
+  rin:"あら、"+pCall("rin")+"。…ふふ、デート中ね。楽しそうで何よりだわ"};
+ const greetRival={
+  sakura:"…"+pCall("sakura")+"、今日は"+h.short+"ちゃんと一緒なんだね。…うん、楽しそうでよかった。…本当だよ？",
+  akari:"…へえ、"+h.short+"とデートか。…ふーん。…ま、負けないけどね！",
+  yuki:"…"+h.short+"さんと、ですか。…そうですか。…いえ、なんでもありません。…楽しんできてください",
+  rin:"…あら、"+h.short+"と二人きりね。…ふふ、いいわ。今日のところは譲ってあげる"};
+ const greetAwkward={
+  sakura:"…"+pCall("sakura")+"。…そっか、"+h.short+"ちゃんとデートなんだ。…ううん、いいの。私が勝手に期待してただけ。…じゃあね",
+  akari:"…"+pCall("akari")+"。…なんだ、"+h.short+"と一緒か。…はは、気まずいね。…私、帰る。練習あるし",
+  yuki:"…"+pCall("yuki")+"さん。…"+h.short+"さんと、ですか。…すみません、私、もう行きます。…本の返却が、あるので",
+  rin:"…"+pCall("rin")+"。…"+h.short+"と二人きり、ね。…ふふ、気まずいわね。…私のことは気にしないで。楽しんで"};
+ const react={
+  sakura:"…あ、あはは。偶然だね。…ねえ、"+pCall("sakura")+"、どうする？",
+  akari:"お、おう！偶然だね！…で、どうする？三人で回る？それとも…",
+  yuki:"…偶然ですね。…あの、どうしましょう",
+  rin:"…あら、偶然ね。…さて、どうする？あなたが決めてちょうだい"};
+ const closing={hero:h.id,who:h.name,variant:"shy",text:""};
+ const closingTexts=[
+  {sakura:"…えへへ、ありがと。今日は私だけの"+pCall("sakura")+"だね",akari:"…おっ、いいね！じゃあ今日は私を独占していいよ！",yuki:"…ありがとうございます。…二人だけの時間、大事にします",rin:"…ふふ、正解よ。今日は私だけを見ていてちょうだい"},
+  {sakura:"…うん、三人も楽しいけど…。次は二人だけがいいな",akari:"三人も悪くないけどさ…。次は二人で、ね？約束！",yuki:"…楽しかったです。…でも次は、二人だけがいいです",rin:"…三人も悪くなかったわ。でも次は、二人きりにしましょう"},
+  {sakura:"…もう、ごまかした。…でも、今日が楽しければ許してあげる",akari:"ごまかしたね！…ま、今日は許す。次はちゃんと選んでよね",yuki:"…ごまかしましたね。…でも、今日は楽しかったので、許します",rin:"…ごまかすなんて、ずるいわ。…でも今日は、許してあげる"}];
+ return [
+  {hero:h.id,duo:o.id,who:"　",variant:"date",duoVariant:"date",text:p.name+"を歩いていると、向こうから私服姿の"+o.name+"がやって来た。目が合って、"+o.short+"の足が止まる。"},
+  {hero:h.id,duo:o.id,who:o.name,variant:"date",duoVariant:"date",text:awkward?greetAwkward[o.id]:rival?greetRival[o.id]:greet[o.id]},
+  {hero:h.id,duo:o.id,who:h.name,variant:"date",duoVariant:"date",text:react[h.id]},
+  {hero:h.id,duo:o.id,who:"　",variant:"date",duoVariant:"date",text:awkward?"空気が凍るような、凄く気まずい沈黙。"+o.short+"の笑顔が、少しだけ引きつっている。どうする？":"少しだけ気まずい沈黙。どうする？",choices:[
+   {label:"「今日は二人で楽しもう」と"+h.short+"に言う",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+3);addRel(h.id,{trust:3,jealous:-5});closing.text=closingTexts[0][h.id];addLog("ばったり遭遇の後、"+h.short+"を安心させた（好感度+3）")}},
+   {label:o.short+"も誘って三人で回る",effect:()=>{S.aff[o.id]=clamp(S.aff[o.id]+2);addRel(h.id,{jealous:8});closing.text=closingTexts[1][h.id];addLog("三人で回った（"+o.short+"好感度+2、"+h.short+"のやきもちアップ）")}},
+   {label:"笑ってごまかす",effect:()=>{addRel(h.id,{jealous:4});closing.text=closingTexts[2][h.id];addLog("笑ってごまかした（"+h.short+"のやきもち少しアップ）")}}
+  ]},
+  closing
+ ];
+}
+
+/* 3.02: ダブルデート。もう一人のヒロインも一緒に回る */
+function doubleDateScenes(h,p){
+ const others=HEROINES.filter(x=>x.id!==h.id&&S.met[x.id]&&(S.aff[x.id]||0)>=40);
+ if(!others.length||Math.random()>=0.2)return null;
+ const o=others[Math.floor(Math.random()*others.length)];
+ unlockMem("mem_double_date");
+ const hana=(S.aff[h.id]||0)>=70&&(S.aff[o.id]||0)>=70;
+ if(hana)unlockAch("ryoute_hana");
+ const join={
+  sakura:"えへへ、今日は私も一緒！ダブルデートだね、"+pCall("sakura")+"！",
+  akari:"おっす！今日は三人で回ろうぜ！ダブルデート、燃えるね！",
+  yuki:"…今日は、私もご一緒させてください。…三人なら、少し安心です",
+  rin:"ふふ、今日は三人ね。ダブルデート、楽しみましょう"};
+ const fun={
+  sakura:"ねえねえ、あれ見て！三人だと、楽しさも三倍だね！",
+  akari:"三人だと競争もできるじゃん！次、あっちまで競争ね！",
+  yuki:"…三人で歩くのも、悪くないですね。…物語みたいです",
+  rin:"三人で回ると、景色も違って見えるわね。…ふふ"};
+ const closing={hero:h.id,who:h.name,variant:"shy",text:""};
+ const closingTexts={
+  focus:{sakura:"…えへへ、今日は私のこと、たくさん見てくれたね",akari:"…今日は私の勝ちだね！また誘ってよ！",yuki:"…今日は、ありがとうございました。…嬉しかったです",rin:"…ふふ、今日は私の勝ちね。また誘ってちょうだい"},
+  both:{sakura:"三人とも笑顔で、いい一日だったね！",akari:"三人とも大満足！最高のダブルデートだったね！",yuki:"…三人とも、笑っていましたね。いい一日でした",rin:"三人とも満足ね。…ふふ、いい一日だったわ"},
+  other:{sakura:"…今日は"+o.short+"ちゃんのこと、よく見てたね。…次は私だけ見てね",akari:"…今日は"+o.short+"に取られた気分。次は私が勝つから！",yuki:"…今日は"+o.short+"さんが主役でしたね。…次は、私も…",rin:"…今日は"+o.short+"に譲ったわ。次は私だけを見てちょうだい"}};
+ return [
+  {hero:h.id,duo:o.id,who:"　",variant:"date",duoVariant:"date",text:"待ち合わせ場所には、"+h.name+"だけでなく、"+o.name+"もいた。今日は三人で回るダブルデートになった。"+(hana?"――両手に花。周りの視線が、少しだけ痛い。":"")},
+  {hero:h.id,duo:o.id,who:o.name,variant:"date",duoVariant:"date",text:join[o.id]},
+  {hero:h.id,duo:o.id,who:o.name,variant:"date",duoVariant:"date",text:fun[o.id]},
+  {hero:h.id,duo:o.id,who:"　",variant:"date",duoVariant:"date",text:p.name+"を三人で回る。どちらの隣を歩く？",choices:[
+   {label:h.short+"の隣を歩く",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+4);addRel(h.id,{trust:3,jealous:-4});addRel(o.id,{jealous:5});closing.text=closingTexts.focus[h.id];addLog("ダブルデートで"+h.short+"の隣を歩いた（好感度+4）")}},
+   {label:"真ん中を歩いて二人と話す",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+2);S.aff[o.id]=clamp(S.aff[o.id]+2);addRel(h.id,{jealous:-2});addRel(o.id,{jealous:-2});closing.text=closingTexts.both[h.id];addLog("ダブルデートで二人とも楽しんだ（両者好感度+2）")}},
+   {label:o.short+"の隣を歩く",effect:()=>{S.aff[o.id]=clamp(S.aff[o.id]+4);addRel(o.id,{trust:3,jealous:-4});addRel(h.id,{jealous:8});addHurt(h.id,3);closing.text=closingTexts.other[h.id];addLog("ダブルデートで"+o.short+"の隣を歩いた（"+o.short+"好感度+4、"+h.short+"のやきもちアップ）")}}
+  ]},
+  closing
+ ];
+}
+
+/* 3.04: みんなでお出かけ。3〜4人登場、年1〜2回（24週クールダウン） */
+function groupOutingScenes(h,p){
+ const met=HEROINES.filter(x=>S.met[x.id]);
+ if(met.length<3)return null;
+ if(S.lastGroupTurn&&S.turn-S.lastGroupTurn<24)return null;
+ if(Math.random()>=0.25)return null;
+ S.lastGroupTurn=S.turn;
+ const members=[h].concat(met.filter(x=>x.id!==h.id));
+ const ids=members.map(x=>x.id);
+ unlockMem("mem_group_outing");
+ if(ids.length>=4)unlockAch("group_all");
+ const lines={
+  sakura:"みんなでお出かけ、久しぶりだね！今日は思いっきり楽しもう！",
+  akari:"全員集合だね！今日は競争も団体戦でいこう！",
+  yuki:"…みんなで歩くのも、物語みたいで素敵ですね",
+  rin:"ふふ、全員揃うと華やかね。今日は私が仕切るわ"};
+ const closing={hero:h.id,who:h.name,variant:"smile",text:""};
+ const scenes=[
+  {hero:h.id,group:ids,who:"　",variant:"date",duoVariant:"date",text:"待ち合わせ場所には、"+members.map(x=>x.name).join("、")+"が勢揃いしていた。今日はデートというより、みんなでお出かけの日になった。"}
+ ];
+ members.filter(x=>x.id!==h.id).forEach(x=>{
+  scenes.push({hero:h.id,group:ids,who:x.name,variant:"date",duoVariant:"date",text:lines[x.id]});
+ });
+ scenes.push({hero:h.id,group:ids,who:"　",variant:"date",duoVariant:"date",text:p.name+"をみんなで回る。記念写真、誰の隣に立つ？",choices:[
+  {label:h.short+"の隣に立つ",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+3);members.forEach(x=>{if(x.id!==h.id)S.aff[x.id]=clamp(S.aff[x.id]+1)});closing.text="…えへへ、隣、ありがと。みんなとの写真、大事にするね";addLog("みんなでお出かけ、"+h.short+"の隣で記念写真（"+h.short+"好感度+3、全員+1）")}},
+  {label:"真ん中に立って全員と写る",effect:()=>{members.forEach(x=>{S.aff[x.id]=clamp(S.aff[x.id]+2);addRel(x.id,{jealous:-3})});closing.text="みんな笑顔の、いい写真が撮れたね！";addLog("みんなでお出かけ、全員で記念写真（全員好感度+2）")}}
+ ]});
+ scenes.push(closing);
+ return scenes;
+}
 function playNovel(scenes,done,tag){
 setImgPattern(tag);
 if(typeof S!=="undefined"&&S&&tag)S._lastEvent=tag;
@@ -764,6 +907,7 @@ if(sc.img){$("novel-img").src=sc.img;lastStageSrc=sc.img;$("novel-img-chip").cla
 else if(h){applyStageImg($("novel-img"),$("novel-img-chip"),h.id,pickVariant(h.id,sc.variant))}
 else if(!$("novel-img").src){$("novel-img").src="assets/op01.webp";lastStageSrc="assets/op01.webp";$("novel-img-chip").classList.add("hidden")} /* 地の文では絵を変えない（2.56: 会話相手と違うヒロインの絵が出る問題の修正） */
 if(h&&!sc.img)tuberShow("novel",h.id,sc,$("novel-img"),$("novel-img-chip"));else tuberHide("novel");
+applyDuo("novel",sc);
 const __ni=$("novel-img");__ni.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void __ni.offsetWidth;__ni.classList.add("motion-"+sc.motion)}
 applyImgMotion(__ni);
 const whoTxt=whoTextOf(sc,h);
@@ -1740,6 +1884,7 @@ const dv=p.id==="sea"?"sea":p.id==="pool"?"pool":p.id==="river"?"sea":p.id==="pl
 playNovel([
 {hero:h.id,who:"　",variant:dv,text:"日曜日。待ち合わせ場所に、少しおしゃれした"+h.name+"が現れた。"},
 {hero:h.id,who:h.name,variant:dv,text:liked?"ここ、来てみたかったの！誘ってくれてありがとう！":"今日はありがとう。あなたとだと、どこでも楽しいね"},
+...(groupOutingScenes(h,p)||doubleDateScenes(h,p)||dateEncounterScenes(h,p)),
 {hero:h.id,who:"　",variant:dv,text:p.name+"で過ごした休日。帰り道、"+h.short+"が言った。"},
 {hero:h.id,who:h.name,variant:"smile",text:liked?"今日のこと、ずっと覚えてる。…また誘ってね？":"また今度、別の場所にも行ってみたいな"}
 ],()=>{show("screen-game");render();gameBusy=false;nextTurn()},"💌 デート");
@@ -2983,6 +3128,7 @@ if(sc.img){$("game-img").src=sc.img;lastStageSrc=sc.img;$("game-img-chip").class
 else if(h){applyStageImg($("game-img"),$("game-img-chip"),h.id,pickVariant(h.id,sc.variant))}
 else if(!$("game-img").src){$("game-img").src="assets/op01.webp";lastStageSrc="assets/op01.webp";$("game-img-chip").classList.add("hidden")} /* 地の文では絵を変えない（2.56） */
 if(h&&!sc.img)tuberShow("game",h.id,sc,$("game-img"),$("game-img-chip"));else tuberHide("game");
+applyDuo("game",sc);
 const gi=$("game-img");gi.classList.remove("motion-slide","motion-shake","motion-jump");if(sc.motion){void gi.offsetWidth;gi.classList.add("motion-"+sc.motion)}
 applyImgMotion(gi);
 const whoTxt=whoTextOf(sc,h);

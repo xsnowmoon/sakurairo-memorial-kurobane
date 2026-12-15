@@ -319,6 +319,9 @@ const ALL_MEMORIES=[
  {id:"mem_casual_rin_summer",title:"藤原 りんの私服・夏",date:"夏",hero:"rin",tag:"デート",variant:"casual-summer",text:"ヨットハーバーデート。藤原 りんの私服姿で出かけた、夏の休日の思い出。",cond:"夏（6〜8月）に藤原 りんとデートする"},
  {id:"mem_casual_rin_autumn",title:"藤原 りんの私服・秋",date:"秋",hero:"rin",tag:"デート",variant:"casual-autumn",text:"夕景の展望台デート。藤原 りんの私服姿で出かけた、秋の休日の思い出。",cond:"秋（9〜11月）に藤原 りんとデートする"},
  {id:"mem_casual_rin_winter",title:"藤原 りんの私服・冬",date:"冬",hero:"rin",tag:"デート",variant:"casual-winter",text:"クリスマスマーケットデート。藤原 りんの私服姿で出かけた、冬の休日の思い出。",cond:"冬（12〜2月）に藤原 りんとデートする"},
+ {id:"mem_duo_date",title:"ばったり遭遇",date:"休日",hero:"sakura",tag:"デート",variant:"casual-spring",text:"デート中に別のヒロインとばったり出会った日。左右に並んだ二人の笑顔と、少しだけ焼きもちを焼く横顔が忘れられない。",cond:"デート中に別のヒロインとばったり出会う（ランダム発生）"},
+ {id:"mem_double_date",title:"ダブルデート",date:"休日",hero:"akari",tag:"デート",variant:"casual-summer",text:"もう一人のヒロインも一緒のダブルデート。左右に並んだ二人の笑顔と、どちらの隣を歩くかのドキドキが忘れられない。",cond:"好感度40以上の別のヒロインがいる状態でデートする（ランダム発生）"},
+ {id:"mem_group_outing",title:"みんなでお出かけ",date:"休日",hero:"rin",tag:"デート",variant:"casual-autumn",text:"ヒロインたちが勢揃いした、みんなでお出かけの日。横一列に並んだ笑顔と記念写真は、青春そのものだった。",cond:"ヒロイン3人以上と出会った状態でデートする（年1〜2回、ランダム発生）"},
 ];
 
 const KUHI=[
@@ -336,6 +339,8 @@ const KUHI=[
 const ACHIEVEMENTS=[
  {id:"meet_all",name:"全員集合",desc:"ヒロイン4人全員と出会う"},
  {id:"first_date",name:"初めてのデート",desc:"デートを成功させる"},
+ {id:"ryoute_hana",name:"両手に花",desc:"好感度70以上の2人とダブルデートする"},
+ {id:"group_all",name:"全員でお出かけ",desc:"ヒロイン4人全員でお出かけする"},
  {id:"room",name:"お部屋デート",desc:"お部屋デートをする"},
  {id:"aff100",name:"大好きの証",desc:"誰かの好感度を100にする"},
  {id:"tel",name:"電話番号ゲット",desc:"誰かの電話番号を教えてもらう／電話する"},
