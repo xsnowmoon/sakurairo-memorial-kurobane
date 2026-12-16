@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>口パク・瞬き確認</title>
+<style>
+body{font-family:sans-serif;background:#fff5f8;color:#333;margin:16px}
+h1{font-size:22px}h2{margin-top:32px;border-bottom:3px solid #f7a8c4;padding-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:#fff;border:2px solid #f3c6d8;border-radius:12px;padding:10px}
+.card.ng{border-color:#e33;background:#fff0f0}.card.nolip{border-color:#888;background:#f2f2f2}.card.ok{border-color:#3a3}
+.stage{position:relative;width:100%;aspect-ratio:2/3;background:#ffeef5;overflow:hidden;border-radius:8px;cursor:zoom-in}
+.stage img{position:absolute;pointer-events:none}
+.stage .base{left:0;top:0;width:100%;height:100%;object-fit:contain}
+.stage .patch{opacity:0}
+.id{font-weight:900;font-size:17px}.name{color:#666;font-size:13px;margin:2px 0 8px}
+button{margin:2px;padding:7px 10px;border-radius:8px;border:1px solid #d88;background:#fff;cursor:pointer;font-size:13px}
+button.on{background:#f7a8c4;color:#fff;font-weight:900}
+.bar{position:sticky;top:0;background:#fff5f8;padding:10px 0;z-index:5;border-bottom:1px solid #f3c6d8}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20}
+#modal .stage{width:min(92vw,560px)}
+textarea{width:100%;height:90px}
+</style>
+</head>
+<body>
+<h1>口パク・瞬き確認</h1>
+<p>各カードの「口パク」「瞬き」で動きを確認できます。画像クリックで拡大。判定ボタンで印を付け、最後に一覧をコピーできます。</p>
+<div class="bar">
+<button id="allLip">全部口パク開始</button><button id="allStop">全部停止</button>
+<button id="allBlink">全部瞬き</button><button id="copyBtn">判定一覧をコピー</button>
+<span id="count"></span>
+</div>
+<div id="root"></div>
+<h2>判定一覧</h2>
+<textarea id="out" readonly></textarea>
+<div id="modal"><div id="modalStage"></div></div>
+<script src="data.js"></script>
+<script>
+const SAKURA_LABEL={joy:"喜び",sad:"悲しみ",anger:"怒り",fear:"恐怖",surprise:"驚き",neutral:"無表情（平常）",smile:"微笑",wry:"苦笑",confused:"困惑",anxious:"不安",relieved:"安堵",tired:"疲れ",sleepy:"眠気",focus:"集中",pain:"痛み",endure:"我慢",dissatisfied:"不満",doubt:"疑い",impressed:"感心",expect:"期待",disappointed:"がっかり",tere:"照れ",sune:"すねる",sweat:"冷や汗・焦り",kirakira:"目キラキラ",teary:"涙目",blush:"頬染め",kiri:"キリッ",howahowa:"ほわほわ",sigh:"ため息",yawn:"あくび",cheekrest:"頬杖",armscross:"腕組み",lookaway:"そっぽ向き",uwame:"上目遣い",pointlaugh:"指さし笑い"};
+const CASUAL_MOUTH={sakura:{spring:[52,33,11],summer:[51,34,11],autumn:[52,29,10],winter:[53,36,11]},akari:{spring:[50,37,15],summer:[52,36,14],autumn:[52,34,13],winter:[52,36,13]},yuki:{spring:[51,38,10],summer:[50,38,10],autumn:[53,32,9],winter:[51,40,10]},rin:{spring:[51,38,11],summer:[51,39,11],autumn:[51,36,10],winter:[50,40,11]}};
+const cards=[];
+function img(src,cls){const i=document.createElement("img");i.src=src;i.className=cls||"";i.alt="";return i}
+function place(el,g){el.style.left=g[0]+"%";el.style.top=g[1]+"%";el.style.width=g[2]+"%"}
+function makeCard(id,name,stage,note){
+ const card=document.createElement("div");card.className="card";card.dataset.id=id;
+ const d1=document.createElement("div");d1.className="id";d1.textContent=id;
+ const d2=document.createElement("div");d2.className="name";d2.textContent=name+(note?"　"+note:"");
+ card.append(d1,d2,stage);
+ const c={id:id,name:name,card:card,stage:stage,timer:null,mark:"",lip:null,blink:null};
+ const lipBtn=document.createElement("button");lipBtn.textContent="口パク";
+ lipBtn.onclick=()=>{c.timer?stopLip(c):startLip(c);lipBtn.classList.toggle("on",!!c.timer);c.lipBtn=lipBtn};
+ const blinkBtn=document.createElement("button");blinkBtn.textContent="瞬き";
+ blinkBtn.onclick=()=>{if(c.blink)c.blink()};
+ card.append(lipBtn,blinkBtn,document.createElement("br"));
+ [["OK","ok"],["作り直し","ng"],["口パク無し","nolip"]].forEach(([label,cls])=>{
+  const b=document.createElement("button");b.textContent=label;
+  b.onclick=()=>{c.mark=(c.mark===label?"":label);card.className="card"+(c.mark?" "+cls:"");updateOut()};
+  card.appendChild(b);
+ });
+ stage.onclick=()=>{const m=document.getElementById("modal");const ms=document.getElementById("modalStage");ms.innerHTML="";ms.appendChild(stage.cloneNode(true));m.style.display="flex"};
+ cards.push(c);return c;
+}
+function startLip(c){if(!c.lip||c.timer)return;let i=0;const seq=[1,0,1,1,0,1];c.lip(1);c.timer=setInterval(()=>{i++;c.lip(seq[i%seq.length])},130)}
+function stopLip(c){if(c.timer)clearInterval(c.timer);c.timer=null;if(c.lip)c.lip(0);if(c.lipBtn)c.lipBtn.classList.remove("on")}
+function updateOut(){
+ const lines=cards.filter(c=>c.mark).map(c=>c.id+" "+c.name+"："+c.mark);
+ document.getElementById("out").value=lines.join("\n");
+ document.getElementById("count").textContent="判定 "+lines.length+"／"+cards.length;
+}
+function section(title){const h=document.createElement("h2");h.textContent=title;const g=document.createElement("div");g.className="grid";document.getElementById("root").append(h,g);return g}
+
+/* さくら表情36種 */
+let grid=section("桜井さくら・表情36種（tuber-sakura）");
+Object.keys(SAKURA_LABEL).forEach((key,i)=>{
+ const stage=document.createElement("div");stage.className="stage";
+ const base=img("tuber-sakura/"+key+".webp","base");stage.appendChild(base);
+ const mouth=img("tuber-sakura/mouth-open.webp","patch");
+ if(key==="cheekrest")place(mouth,[39.5,41.6,16]);
+ else if(key==="uwame")place(mouth,[40,37.6,20]);
+ else place(mouth,[40,41,20]);
+ stage.appendChild(mouth);
+ const id="SAKURA-"+String(i+1).padStart(2,"0")+" "+key;
+ const c=makeCard(id,SAKURA_LABEL[key],stage,key==="lookaway"?"（本編では口パク無し）":key==="smile"?"（本編は口・瞬き画像へ切替）":"");
+ if(key==="smile"){
+  c.lip=v=>{base.src="tuber-sakura/"+(v?"mouth":"smile")+".webp"};
+  c.blink=()=>{base.src="tuber-sakura/blink.webp";setTimeout(()=>{if(!c.timer)base.src="tuber-sakura/smile.webp"},180)};
+ }else{
+  c.lip=v=>{mouth.style.opacity=(v&&key!=="lookaway")?1:0};
+  c.blink=null;
+ }
+ grid.appendChild(c.card);
+});
+
+/* ヒロイン別・立ち絵パッチ */
+const EXPRS=[["normal","通常"],["smile","笑顔"],["shy","照れ"],["surprised","驚き"],["shy2","照れ2（素材のみ）"],["prim","すまし（素材のみ）"]];
+HEROINES.forEach(h=>{
+ const D=PNGTUBER[h.id];if(!D)return;
+ grid=section(h.name+"・立ち絵パッチ");
+ EXPRS.forEach(([key,label],i)=>{
+  const stage=document.createElement("div");stage.className="stage";stage.style.aspectRatio=D.aspect||"2/3";
+  stage.appendChild(img(D.img.base,"base"));
+  if(key==="surprised"||key==="shy2"||key==="prim"){const e=img(D.img[key],"patch");e.style.opacity=1;place(e,D.geo.expr);stage.appendChild(e)}
+  const blush=img(D.img.blush,"patch");place(blush,D.geo.blush);blush.style.opacity=(key==="shy")?0.8:0;stage.appendChild(blush);
+  const mouthSmile=img(D.img.mouthSmile,"patch");place(mouthSmile,D.geo.mouthSmile);mouthSmile.style.opacity=(key==="smile")?1:0;stage.appendChild(mouthSmile);
+  const mouthS=img(D.img.mouthS,"patch");place(mouthS,D.geo.mouthS);stage.appendChild(mouthS);
+  const eyes=img(D.img.eyes,"patch");place(eyes,D.geo.eyes);stage.appendChild(eyes);
+  const c=makeCard(h.id.toUpperCase()+"-T"+(i+1)+" "+key,h.name+"・"+label,stage,"");
+  c.lip=v=>{mouthS.style.opacity=v?1:0;mouthSmile.style.opacity=(!v&&key==="smile")?1:0};
+  c.blink=()=>{eyes.style.opacity=1;setTimeout(()=>eyes.style.opacity=0,180)};
+  grid.appendChild(c.card);
+ });
+});
+
+/* 私服16枚・複数人表示の口パク */
+grid=section("私服16枚・複数人表示の口パク（瞬き無し）");
+HEROINES.forEach(h=>{
+ ["spring","summer","autumn","winter"].forEach((season,i)=>{
+  const stage=document.createElement("div");stage.className="stage";
+  const base=img("assets/"+h.id+"-casual-"+season+".webp","base");base.style.objectFit="cover";base.style.objectPosition="center top";stage.appendChild(base);
+  const mouth=img("tuber-sakura/mouth-open.webp","patch");
+  const pos=CASUAL_MOUTH[h.id][season];
+  mouth.style.width=pos[2]+"%";mouth.style.left=(pos[0]-pos[2]/2)+"%";mouth.style.top="calc("+pos[1]+"% - "+(pos[2]*0.15)+"%)";
+  stage.appendChild(mouth);
+  const label={spring:"春",summer:"夏",autumn:"秋",winter:"冬"}[season];
+  const c=makeCard(h.id.toUpperCase()+"-C"+(i+1)+" casual-"+season,h.name+"・私服・"+label,stage,"");
+  c.lip=v=>{mouth.style.opacity=v?0.92:0};
+  grid.appendChild(c.card);
+ });
+});
+
+document.getElementById("allLip").onclick=()=>cards.forEach(startLip);
+document.getElementById("allStop").onclick=()=>cards.forEach(stopLip);
+document.getElementById("allBlink").onclick=()=>cards.forEach(c=>{if(c.blink)c.blink()});
+document.getElementById("copyBtn").onclick=()=>{updateOut();const t=document.getElementById("out");t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value)};
+document.getElementById("modal").onclick=()=>{document.getElementById("modal").style.display="none"};
+updateOut();
+</script>
+</body>
+</html>

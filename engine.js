@@ -172,7 +172,7 @@ function tuberApplyFace(){
    if(tuberFullKey==="cheekrest"){els.mouthS.style.left="39.5%";els.mouthS.style.top="41.6%";els.mouthS.style.width="16%"}
    else if(tuberFullKey==="uwame"){els.mouthS.style.left="40%";els.mouthS.style.top="37.6%";els.mouthS.style.width="20%"}
    else{els.mouthS.style.left="40%";els.mouthS.style.top="41%";els.mouthS.style.width="20%"}
-   els.mouthS.style.opacity=(tuberMouth===1&&tuberFullKey!=="lookaway")?1:0;
+   els.mouthS.style.opacity=(tuberMouth===1&&["lookaway","wry","pain","disappointed","cheekrest"].indexOf(tuberFullKey)<0)?1:0;
   }
   return;
  }
@@ -181,7 +181,8 @@ function tuberApplyFace(){
  if(ep){els.expr.src=ep;els.expr.style.opacity=1}else els.expr.style.opacity=0;
  els.blush.style.opacity=(tuberCur.expr==="shy")?0.8:0;
  els.mouthSmile.style.opacity=(tuberMouth===0&&tuberCur.expr==="smile")?1:0;
- els.mouthS.style.opacity=(tuberMouth===1)?1:0;
+ const noLip={akari:["shy2"],yuki:["surprised","prim"],rin:["shy","shy2"]}[tuberCur.hero]||[];
+ els.mouthS.style.opacity=(tuberMouth===1&&noLip.indexOf(tuberCur.expr)<0)?1:0;
 }
 function tuberSetGeo(els,D){
  if(els.wrap)els.wrap.style.aspectRatio=D.aspect||"2/3"; /* 2.89: ベース画像の縦横比はキャラ別（ゆきは700x1400=1/2、他3人は800x1200=2/3）。枠を2/3固定にするとゆきだけ横に引き伸ばされ口が顔からはみ出る */
@@ -826,11 +827,7 @@ function duoTalkStart(){
  const m=mouths[idx],panel=panels[idx];
  duoLayoutMouths();
  if(panel)panel.classList.add("duo-talking");
- let i=0;const seq=[1,0,1,1,0,1];
- duoLipTimer=setInterval(function(){
-  if(m)m.style.opacity=seq[i%seq.length]?0.92:0;
-  i++;
- },130);
+ if(m)m.style.opacity=0;
 }
 function duoTalkStop(){
  if(duoLipTimer){clearInterval(duoLipTimer);duoLipTimer=null}
