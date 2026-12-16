@@ -1106,10 +1106,11 @@ checkAddrUnlocks();
 renderSys();
 }
 function seasonOfTurn(turn){const m=((3+Math.floor(((turn-1)%48)/4))%12)+1;return (m>=3&&m<=5)?"spring":(m>=6&&m<=8)?"summer":(m>=9&&m<=11)?"autumn":"winter"}
-function setStageScenery(){ /* 2.58: 人物のいない季節の風景（assets/scene-{季節}.webp）。無ければ op01 に落とす */
+function setStageScenery(){
 const img=$("game-img");if(!img)return;
-const src="assets/scene-"+seasonOfTurn(S?S.turn:1)+".webp";
-img.onerror=()=>{img.onerror=null;img.src="assets/op01.webp";lastStageSrc="assets/op01.webp"};
+const turn=S?S.turn:1,season=seasonOfTurn(turn);
+const src="assets/scene-year"+gradeOf(turn)+"-"+season+".webp";
+img.onerror=()=>{img.onerror=()=>{img.onerror=null;img.src="assets/op01.webp";lastStageSrc="assets/op01.webp"};img.src="assets/scene-"+season+".webp";lastStageSrc="assets/scene-"+season+".webp"};
 img.src=src;lastStageSrc=src;
 $("game-img-chip").classList.add("hidden");
 img.classList.remove("swap");void img.offsetWidth;img.classList.add("swap");
@@ -1249,7 +1250,7 @@ function soloCommandResult(id,msgs,done){ /* 2.60: 勉強・運動・休養・�
   {player:true,text:"はあ、はあ…。風が気持ちいい…！"},
   {who:"　",text:"川面の光を横目に、最後まで走り切った。"+sum}]}
  else if(id==="rest"){tag="🛋️ 自宅で休養";scenes=[
-  {who:"　",img:"assets/rest-day.webp",text:"その週は自宅でのんびり過ごした。ベッドに寝転んで、読みかけの漫画を開く。"},
+  {who:"　",img:"assets/rest-year"+gradeOf(S.turn)+"-"+seasonOfTurn(S.turn)+".webp",text:"その週は自宅でのんびり過ごした。ベッドに寝転んで、読みかけの漫画を開く。"},
   {player:true,text:"たまには、こういう日もいいな…。"},
   {who:"　",text:"午後の日差しの中で、体も心もほぐれていった。"+sum}]}
  else if(id==="work"){const wimgs=["work-coffee.webp","work-cake.webp","work-service.webp"];const wtexts=["今日はドリップコーヒーの担当。湯気の向こうに、常連さんの笑顔があった。","今日はケーキの仕上げ担当。苺ショートにクリームを絞る手が、少しずつ慣れてきた。","今日は接客担当。トレイを運ぶ背筋が、自然と伸びるようになってきた。"];const wi=((S.turn%3)+3)%3;tag="☕ カフェでバイト";scenes=[
@@ -1263,6 +1264,7 @@ function doCommand(id){
 if(gameBusy||!S||S.ended)return;
 if(S.sick&&id!=="rest"){toast("🤒 寝込んでいる…今週は「休養する」で体を休めよう");sysNotify("🤒 寝込んでいるため行動できません。「休養する」を選んでください",1);return}
 window.scrollTo(0,0); /* v2 fix: コマンドを押したら全端末で画面の一番上（日付の行）まで戻る */
+if(!S.flags.rival&&gradeOf(S.turn)>=2&&(turnInYear(S.turn)>21||(turnInYear(S.turn)===21&&phaseOf()===1))&&HEROINES.some(h=>S.met[h.id])){const topR=HEROINES.filter(h=>S.met[h.id]).slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];gameBusy=true;bigEvMark("rival");render();evRival(topR,()=>{gameBusy=false;nextTurn()});return} /* 3.12: ライバル登場は2年次2学期に必ず発生（従来は抽選候補の1つで、行事・物語に埋もれてほぼ出なかった） */
 if(id==="date"){openDate();return}
 if(id==="gift"){openGift();return}
 if(id==="contact"){openContact();return}
@@ -1290,7 +1292,7 @@ if(customStoryEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("custom");render
 if(turnInYear(S.turn)===18&&S.flags.fireworksYear!==gradeOf(S.turn)&&HEROINES.some(h=>S.met[h.id])){const topF=HEROINES.filter(h=>S.met[h.id]).slice().sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0];markSchedDone(gradeOf(S.turn),18);bigEvMark("fireworks"); /* 2.92: 花火大会は夏祭りの週（季節ターン18）の大イベント。夏祭りとは重ねず、どちらか一方だけ */evFireworks(topF,()=>{gameBusy=false;nextTurn()});render();return}
 const ev=scheduledEvent();
 if(ev){bigEvMark("sched");__adminNextNo="EV-"+String(turnInYear(S.turn)).padStart(2,"0");render();ev(()=>{bonusEvent(id,()=>{gameBusy=false;nextTurn()})});return}
-if(!bigEvUsed()&&storyEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("story");render();return}
+if((!bigEvUsed()||(phaseOf()===1&&S.flags.bigEvId==="sched"))&&storyEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("story");render();return} /* 3.11: 固定行事のない週だけでは3年生で物語が4章分しか進まず第8章に到達不能だったため、金曜だけは月曜の固定行事の後に物語章を許可（同じ大イベントの重複は従来どおり防止） */
 const roll=Math.random();
 /* 2.82: 週2回選択のためランダムイベント確率は1回あたり約半分（週合計は従来並み、月曜・金曜に分散） */
 if(roll<0.10&&hokkoriEvent(()=>{gameBusy=false;nextTurn()})){render();return}
@@ -1315,7 +1317,7 @@ setStage(hid,h.name,(intro?intro+"\n":"")+h.short+"「"+line.q+"」","💬 放�
 const ch=$("game-choices");ch.innerHTML="";ch.classList.remove("hidden");
 [[line.a,line.ra,line.ta],[line.b,line.rb,line.tb]].forEach(([label,delta,res])=>{
 const b=document.createElement("button");b.textContent=fillPh(label,null,h);
-b.onclick=()=>{const d2=delta>0?Math.ceil(delta/2):delta; /* 2.82: 会話の好感度上昇は約半分 */ S.aff[hid]=clamp(S.aff[hid]+d2);S.lastMeet[hid]=S.turn;addHurt(hid,-12);addRel(hid,delta>=0?{trust:2,close:3}:{trust:-2});addLog(h.name+"と会話（好感度"+(d2>=0?"+":"")+d2+"）");beep(delta>=0?784:392,.12);ch.classList.add("hidden");const cb=lastHistoryLabel(hid);setStage(hid,h.name,res+(cb?"\n――話の流れで、この前の「"+cb+"」の話題になった。彼女はちゃんと覚えていた。":""),"💬 放課後",delta>=5?"smile":(delta<0?"shy":undefined));render();
+b.onclick=()=>{const d2=delta>0?Math.ceil(delta/2):delta*2; /* 2.82: 会話の好感度上昇は約半分。3.12: 冷たい返答は好感度が大きく下がり傷心度も上がる（好感度を抑える手段） */ S.aff[hid]=clamp(S.aff[hid]+d2);S.lastMeet[hid]=S.turn;addHurt(hid,delta<0?10:-12);addRel(hid,delta>=0?{trust:2,close:3}:{trust:-2});addLog(h.name+"と会話（好感度"+(d2>=0?"+":"")+d2+"）");beep(delta>=0?784:392,.12);ch.classList.add("hidden");const cb=lastHistoryLabel(hid);setStage(hid,h.name,res+(cb?"\n――話の流れで、この前の「"+cb+"」の話題になった。彼女はちゃんと覚えていた。":""),"💬 放課後",delta>=5?"smile":(delta<0?"shy":undefined));render();
 const nx=$("game-next");nx.classList.remove("hidden");nx.onclick=()=>{nx.classList.add("hidden");done()}};
 ch.appendChild(b)});
 }
@@ -1509,7 +1511,7 @@ function storyEvent(done){
  if(!S.story)S.story={sakura:0,akari:0,yuki:0,rin:0};
  const grade=gradeOf(S.turn);
  const cands=HEROINES.filter(h=>{const ci=S.story[h.id]||0;if(ci>=2&&grade<2)return false;if(ci>=3&&grade<3)return false;return S.met[h.id]&&STORY[h.id][ci]&&S.aff[h.id]>=STORY[h.id][ci].min})
-  .sort((a,b)=>S.aff[b.id]-S.aff[a.id]);
+  .sort((a,b)=>(S.aff[b.id]-S.aff[a.id])||(relOf(b.id).trust-relOf(a.id).trust)); /* 3.11: 好感度が同点なら信頼度が高い方を優先（全員100で先頭のさくらに固定され、他ヒロインの物語が進まなかった） */
  if(!cands.length)return false;
  const h=cands[0];const ch=STORY[h.id][S.story[h.id]||0];__adminNextNo="ST-"+h.id+"-"+((S.story[h.id]||0)+1);
  playNovel([{hero:h.id,who:"　",text:"――"+h.name+"の物語「"+ch.title+"」"}].concat(ch.scenes),
@@ -2455,7 +2457,7 @@ function startFireworksShow(cb){
   try{FireworksShow.start(cb)}
   catch(e){if(cb)cb()}
 }
-function evFireworks(h,done){S.flags.fireworksDone=true;S.flags.fireworksYear=gradeOf(S.turn); /* 2.91: 花火大会は年に1回 */visitSpot("fireworks");unlockMem("mem_fireworks");unlockMem("mem_op07");
+function evFireworks(h,done){S.flags.fireworksDone=true;S.flags.fireworksYear=gradeOf(S.turn); /* 2.91: 花火大会は年に1回 */visitSpot("fireworks");unlockMem("mem_fireworks");unlockMem("mem_op07");unlockMem("mem_summer"); /* 3.11: 夏祭りの週は花火大会が夏祭りを兼ねるため「夏祭りの夜」も解放（evSummer単独では到達不能だった） */
  playNovel([{who:"　",img:"assets/op07.webp",text:"8月。芭蕉の里くろばね夏まつりの夜。フィナーレは市民花火大会だ。"},
  {hero:h.id,who:"　",variant:"yukata",text:"浴衣姿の"+h.name+"と、那珂川の河原へ。人混みの中、はぐれないよう自然と距離が近づく。"},
  {hero:h.id,who:h.name,variant:"yukata",text:"ねえ、花火が始まったら…あそこの土手がよく見えるんだよ。…二人で、行こう？"},
@@ -2562,24 +2564,31 @@ const d=dateLabel(S.turn);
 setStage(null,"　",(prevTitle?("先週の「"+prevTitle+"」の余韻を胸に、"):"")+d.text+"・月曜日の朝。新しい1週間が始まった。","📅 "+d.text+"・月曜 "+d.season);
 }
 function judgeEnding(){
-const sorted=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>S.aff[b.id]-S.aff[a.id]);
+const sorted=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>(S.aff[b.id]-S.aff[a.id])||(relOf(b.id).trust-relOf(a.id).trust)); /* 3.11: 同点は信頼度優先（ゆき等が同点100でも告白相手になれなかった） */
 const top=sorted[0];
+const st=S.stats;
+const bestClose=sorted.slice().sort((a,b)=>relOf(b.id).close-relOf(a.id).close)[0];
 if(top){const r=relOf(top.id);const topHurt=(S.hurt&&S.hurt[top.id])||0;
 if(S.aff[top.id]>=80&&S.stats[top.stat]>=55&&topHurt<70&&r.trust>=50&&r.jealous<80)return {type:"love",h:top};
+if(st.gakuryoku>=70&&st.undou>=70&&st.miryoku>=70&&st.geijutsu>=70&&st.shakou>=70&&(S.dates||0)<=5)return {type:"life",life:"free"}; /* まんべんなく育てた場合。特化型は下の各エンドへ */
 if(S.aff[top.id]>=70&&r.trust<40&&S.flags.rival)return {type:"rival",h:top};
-if(S.aff[top.id]>=65)return {type:"almost",h:top};
-const bestClose=sorted.slice().sort((a,b)=>relOf(b.id).close-relOf(a.id).close)[0];
-if(bestClose&&relOf(bestClose.id).close>=55&&S.stats.shakou>=45)return {type:"friend",h:bestClose};
 }
-const st=S.stats;
-/* 2.34 特殊エンド（恋愛系の次に判定） */
-if((S.money||0)>=250000)return {type:"money"};
-if(((S.flags&&S.flags.talk)||0)>=40)return {type:"host"};
-if(st.miryoku>=85)return {type:"star"};
-if(st.gakuryoku>=70)return {type:"life",life:"work"};
-if(st.geijutsu>=70)return {type:"life",life:"hobby"};
-if(st.shakou>=70)return {type:"life",life:"friends"};
-if(st.gakuryoku<45&&st.undou<45&&st.miryoku<45&&st.geijutsu<45&&st.shakou<45)return {type:"journey"};
+/* 3.12: 特殊・人生型エンドは「もう少しだった春」より先に判定する。
+   好感度は行事等で全員ほぼ100まで上がるため、従来順序では特殊エンドが
+   実プレイでほぼ出なかった。閾値は「狙った遊び方でだけ届く」水準に調整
+   （通常の集中攻略・社交プレイでは恋愛／もう少し／親友が優先される）。 */
+if((S.money||0)>=250000)return {type:"money"}; /* バイト中心で約28万円。デート等で使うと届かない */
+if(((S.flags&&S.flags.talk)||0)>=200)return {type:"host"}; /* 会話・連絡を重ねた時だけ届く（通常プレイは100前後） */
+if(st.gakuryoku>=90)return {type:"life",life:"work"}; /* 勉強中心で100。行事だけでは60台 */
+if(st.geijutsu>=90)return {type:"life",life:"hobby"}; /* 芸術中心で100 */
+if(st.miryoku>=90&&st.kihin>=80)return {type:"star"}; /* 身だしなみ中心で魅力・気品とも100。友達・バイトでは気品が伸びない */
+if(st.shakou>=90&&(S.dates||0)<=5)return {type:"life",life:"friends"}; /* 友達と過ごす中心（デート少なめ）で社交100 */
+if(bestClose&&relOf(bestClose.id).close>=70&&st.shakou>=60&&(S.dates||0)>=20)return {type:"friend",h:bestClose}; /* みんなと何度も出かけて親密になった場合 */
+const maxMain=Math.max(st.gakuryoku,st.undou,st.miryoku,st.geijutsu,st.shakou);
+if(maxMain<60&&(S.dates||0)<=5)return {type:"life",life:"none"}; /* 3.12: 行事だけでも学力が60前後まで伸びるため、旧「全て35未満」は到達不能だった */
+if(maxMain<75&&(S.dates||0)<=5)return {type:"journey"};
+if(top&&S.aff[top.id]>=65)return {type:"almost",h:top};
+if(bestClose&&relOf(bestClose.id).close>=55&&st.shakou>=45)return {type:"friend",h:bestClose};
 return {type:"life",life:"free"};
 }
 function graduation(){
@@ -2930,7 +2939,7 @@ function debugPlayNo(raw){
   else{n.stage=4;n.aff=Math.max(n.aff,50);__nurseEnding()}
   return}
  if(m=no.match(/^E-(\d+)$/)){
-  const EM={1:["love","sakura"],2:["love","akari"],3:["love","yuki"],4:["love","rin"],6:["rival"],7:["almost"],8:["friend"],9:["life"],10:["hobby"],11:["friends"],12:["free"],13:["journey"],14:["money"],15:["host"],16:["star"],17:["journey"]};
+  const EM={1:["love","sakura"],2:["love","akari"],3:["love","yuki"],4:["love","rin"],6:["rival"],7:["almost"],8:["friend"],9:["life"],10:["hobby"],11:["friends"],12:["free"],13:["none"],14:["money"],15:["host"],16:["star"],17:["journey"]};
   if(+m[1]===5){S=defaultState("黒羽","白夜","グレイ","4月","love");HEROINES.forEach(h=>{S.met[h.id]=true});S.turn=TOTAL_TURNS;const nn=nurseState();nn.stage=4;nn.aff=50;$("modal-admin").classList.add("hidden");graduation();return}
   const e=EM[+m[1]];if(!e){toast("そのエンディングはありません");return}
   debugEnding(e[0],e[1]);return}
@@ -2952,17 +2961,18 @@ function debugEnding(kind,heroId){
  S=defaultState("黒羽","白夜","グレイ","4月","love");HEROINES.forEach(h=>{S.met[h.id]=true});S.turn=TOTAL_TURNS;
  const top=heroId||"sakura";
  if(kind==="love"){S.aff[top]=92;S.stats[hero(top).stat]=70;const r=relOf(top);r.trust=65;r.close=65;r.jealous=0;S.hurt[top]=0}
- else if(kind==="almost"){S.aff[top]=68}
+ else if(kind==="almost"){S.aff[top]=68;S.dates=10}
  else if(kind==="rival"){S.aff[top]=76;relOf(top).trust=30;S.flags.rival=true}
- else if(kind==="friend"){HEROINES.forEach(h=>S.aff[h.id]=45);relOf(top).close=65;S.stats.shakou=55}
- else if(kind==="life"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.gakuryoku=78}
+ else if(kind==="friend"){HEROINES.forEach(h=>S.aff[h.id]=45);relOf(top).close=80;S.stats.shakou=70;S.dates=25}
+ else if(kind==="life"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.gakuryoku=95}
  else if(kind==="money"){HEROINES.forEach(h=>S.aff[h.id]=10);S.money=260000}
- else if(kind==="host"){HEROINES.forEach(h=>S.aff[h.id]=10);S.flags.talk=45}
- else if(kind==="star"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.miryoku=90}
- else if(kind==="journey"){HEROINES.forEach(h=>S.aff[h.id]=10)}
- else if(kind==="hobby"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.geijutsu=80}
- else if(kind==="friends"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.shakou=75}
- else if(kind==="free"){HEROINES.forEach(h=>S.aff[h.id]=10);["gakuryoku","undou","miryoku","geijutsu","shakou"].forEach(k=>{if(S.stats[k]!=null)S.stats[k]=55})}
+ else if(kind==="host"){HEROINES.forEach(h=>S.aff[h.id]=10);S.flags.talk=210}
+ else if(kind==="star"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.miryoku=95;S.stats.kihin=90}
+ else if(kind==="journey"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.gakuryoku=65}
+ else if(kind==="none"){HEROINES.forEach(h=>S.aff[h.id]=10)}
+ else if(kind==="hobby"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.geijutsu=95}
+ else if(kind==="friends"){HEROINES.forEach(h=>S.aff[h.id]=10);S.stats.shakou=95}
+ else if(kind==="free"){HEROINES.forEach(h=>S.aff[h.id]=10);["gakuryoku","undou","miryoku","geijutsu","shakou"].forEach(k=>{if(S.stats[k]!=null)S.stats[k]=75})}
  $("modal-admin").classList.add("hidden");graduation();
 }
 document.querySelectorAll("[data-dbg-end]").forEach(b=>{b.onclick=()=>{if(!confirm("エンディング確認用の仮の状態で上書きします。現在のプレイは失われますが、よろしいですか？"))return;debugEnding(b.dataset.dbgEnd)}});

@@ -422,8 +422,8 @@ function __v2Ending(e){
  HEROINES.forEach(h=>{const n=h.id;
    if(top&&top.id===n&&(e.type==="almost"||e.type==="rival"))U("mem_bad_"+n+"01","assets/bad-"+n+"01.webp");
    if(((S.hurt&&S.hurt[n])||0)>=50)U("mem_bad_"+n+"02");
-   if(!S.met[n])U("mem_bad_"+n+"03");
-   if((S.aff[n]||0)>=40&&(e.type==="friend"||e.type==="life"))U("mem_bad_"+n+"04",(e.type==="friend"&&e.h&&e.h.id===n)?("assets/bad-"+n+"04.webp"):"");
+   if(relOf(n).trust<=35&&relOf(n).close<=60)U("mem_bad_"+n+"03"); /* 3.12: 全員と行事で出会い好感度も上がるため「出会わない／好感度20未満」は到達不能だった。信頼も親密も育たないまま卒業で解放 */
+   if((S.aff[n]||0)>=40&&["friend","life","money","host","star","journey"].includes(e.type))U("mem_bad_"+n+"04",(e.type==="friend"&&e.h&&e.h.id===n)?("assets/bad-"+n+"04.webp"):"");
  });
  if(e.type==="life"){U("mem_bad_player01","assets/bad-player01.webp");if(e.life==="none")U("mem_bad_player02","assets/bad-player02.webp")}
  if(e.type==="almost")U("mem_bad_player03","assets/bad-player03.webp");
