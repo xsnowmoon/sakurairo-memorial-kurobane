@@ -2883,7 +2883,7 @@ $("adm-file").addEventListener("change",e=>{
 });
 $("adm-reset").onclick=()=>{if(!confirm("管理データをすべて初期化しますか？（BGM設定・上書き・カスタムが消えます）"))return;ADMIN={bgm:{},overrides:{},custom:[],bgmMode:"rec"};persistAdmin();refreshBgmModeUI();adminStopMp3();bgmAudio.dataset.track="";const cur=bgmName;bgmName=null;if(cur)setBGM(cur);openAdmin();toast("管理データを初期化しました")};
 $("adm-bgm-apply").onclick=()=>{applyBgmSettings()};
-$("btn-bgm-recommend").onclick=()=>{applyRecommendedBgm()};
+if($("btn-bgm-recommend"))$("btn-bgm-recommend").onclick=()=>{applyRecommendedBgm()};
 const __vs=$("vol-slider");if(__vs){__vs.value=Math.round(bgmVolume*100);const __vl=$("vol-label");if(__vl)__vl.textContent=Math.round(bgmVolume*100)+"%";__vs.addEventListener("input",e=>setBgmVolume(e.target.value/100))}
 const __gv=$("set-vol-range");if(__gv)__gv.addEventListener("input",e=>setBgmVolume(e.target.value/100));
 if($("gvol-test"))$("gvol-test").onclick=()=>{beep(660,.15);setTimeout(()=>beep(880,.15),180);setTimeout(()=>beep(1174,.28),360)};
@@ -3041,7 +3041,7 @@ $("btn-load-open").onclick=()=>openModal("load");
 $("btn-continue").onclick=()=>{albumReturn="title";openModal("load")};
 $("modal-close").onclick=()=>$("modal-save").classList.add("hidden");
 $("modal-save").addEventListener("click",e=>{if(e.target.id==="modal-save")$("modal-save").classList.add("hidden")});
-restorePersisted();migrateBgmPaths();applyTextSize();refreshBgmModeUI();
+restorePersisted();ADMIN.bgmMode="rec";ADMIN.bgm={};Object.keys(RECOMMENDED_BGM).forEach(k=>{ADMIN.bgm[k]=RECOMMENDED_BGM[k]});persistAdmin();migrateBgmPaths();applyTextSize();refreshBgmModeUI();
 
 /* ================= ALBUM ================= */
 function openAlbum(){
