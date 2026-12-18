@@ -21,21 +21,36 @@ button.on{background:#f7a8c4;color:#fff;font-weight:900}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:20}
 #modal .stage{width:min(92vw,560px)}
 textarea{width:100%;height:90px}
+.rule{background:#fff;border:2px solid #e75480;border-radius:10px;padding:10px 12px;font-weight:700}
+.lipTable{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 20px;table-layout:fixed}
+.lipTable th,.lipTable td{border:1px solid #f3c6d8;padding:5px 7px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.lipTable th{background:#ffeef5}
+.lipTable th:nth-child(1),.lipTable td:nth-child(1){width:26%}
+.lipTable th:nth-child(2),.lipTable td:nth-child(2){width:13%}
+.lipTable th:nth-child(3),.lipTable td:nth-child(3){width:34%}
+.lipTable th:nth-child(4),.lipTable td:nth-child(4){width:12%}
+.lipTable th:nth-child(5),.lipTable td:nth-child(5){width:15%}
+.lipScroll{overflow-x:auto}
+#lipScenes h3{margin:22px 0 4px}
+#lipScenes p.note{color:#666;font-size:13px}
 </style>
 </head>
 <body>
 <h1>口パク・瞬き確認</h1>
+<p class="rule">【3.23のルール】口パク中は元の画像（PNGTuber立ち絵・私服画像）だけを使う。セリフを読み終わったらその場面の表情画像（single/）に切り替わる。再読み上げではまた元の画像に戻る。読み上げOFFの場面は最初から表情画像。このページのカードはすべて元の画像の確認用。口パク無しのカード（さくらの苦笑・痛み・がっかり・頬杖・そっぽ向き、立ち絵のあかり照れ2・ゆき驚き・ゆきすまし・りん照れ・りん照れ2、私服16枚）は灰色で「口パク無し」と最初から印が付いている。</p>
 <p>各カードの「口パク」「瞬き」で動きを確認できます。画像クリックで拡大。判定ボタンで印を付け、最後に一覧をコピーできます。</p>
 <div class="bar">
 <button id="allLip">全部口パク開始</button><button id="allStop">全部停止</button>
 <button id="allBlink">全部瞬き</button><button id="copyBtn">判定一覧をコピー</button>
 <span id="count"></span>
 </div>
+<div id="lipScenes"></div>
 <div id="root"></div>
 <h2>判定一覧</h2>
 <textarea id="out" readonly></textarea>
 <div id="modal"><div id="modalStage"></div></div>
 <script src="data.js"></script>
+<script src="story.js"></script>
 <script>
 const SAKURA_LABEL={joy:"喜び",sad:"悲しみ",anger:"怒り",fear:"恐怖",surprise:"驚き",neutral:"無表情（平常）",smile:"微笑",wry:"苦笑",confused:"困惑",anxious:"不安",relieved:"安堵",tired:"疲れ",sleepy:"眠気",focus:"集中",pain:"痛み",endure:"我慢",dissatisfied:"不満",doubt:"疑い",impressed:"感心",expect:"期待",disappointed:"がっかり",tere:"照れ",sune:"すねる",sweat:"冷や汗・焦り",kirakira:"目キラキラ",teary:"涙目",blush:"頬染め",kiri:"キリッ",howahowa:"ほわほわ",sigh:"ため息",yawn:"あくび",cheekrest:"頬杖",armscross:"腕組み",lookaway:"そっぽ向き",uwame:"上目遣い",pointlaugh:"指さし笑い"};
 const CASUAL_MOUTH={sakura:{spring:[52,33,11],summer:[51,34,11],autumn:[52,29,10],winter:[53,36,11]},akari:{spring:[50,37,15],summer:[52,36,14],autumn:[52,34,13],winter:[52,36,13]},yuki:{spring:[51,38,10],summer:[50,38,10],autumn:[53,32,9],winter:[51,40,10]},rin:{spring:[51,38,11],summer:[51,39,11],autumn:[51,36,10],winter:[50,40,11]}};
@@ -70,7 +85,8 @@ function updateOut(){
 }
 function section(title){const h=document.createElement("h2");h.textContent=title;const g=document.createElement("div");g.className="grid";document.getElementById("root").append(h,g);return g}
 
-/* さくら表情36種 */
+/* さくら表情36種（口パク無し：そっぽ向き・苦笑・痛み・がっかり・頬杖。本編のtuberApplyFaceと同じ） */
+const SAKURA_NOLIP=["lookaway","wry","pain","disappointed","cheekrest"];
 let grid=section("桜井さくら・表情36種（tuber-sakura）");
 Object.keys(SAKURA_LABEL).forEach((key,i)=>{
  const stage=document.createElement("div");stage.className="stage";
@@ -81,12 +97,14 @@ Object.keys(SAKURA_LABEL).forEach((key,i)=>{
  else place(mouth,[40,41,20]);
  stage.appendChild(mouth);
  const id="SAKURA-"+String(i+1).padStart(2,"0")+" "+key;
- const c=makeCard(id,SAKURA_LABEL[key],stage,key==="lookaway"?"（本編では口パク無し）":key==="smile"?"（本編は口・瞬き画像へ切替）":"");
- if(key==="smile"){
+ const nolip=SAKURA_NOLIP.indexOf(key)>=0;
+ const c=makeCard(id,SAKURA_LABEL[key],stage,nolip?"（口パク無し）":key==="smile"?"（本編は口・瞬き画像へ切替）":"");
+ if(nolip){c.lip=null;c.mark="口パク無し";c.card.classList.add("nolip")}
+ else if(key==="smile"){
   c.lip=v=>{base.src="tuber-sakura/"+(v?"mouth":"smile")+".webp"};
   c.blink=()=>{base.src="tuber-sakura/blink.webp";setTimeout(()=>{if(!c.timer)base.src="tuber-sakura/smile.webp"},180)};
  }else{
-  c.lip=v=>{mouth.style.opacity=(v&&key!=="lookaway")?1:0};
+  c.lip=v=>{mouth.style.opacity=v?1:0};
   c.blink=null;
  }
  grid.appendChild(c.card);
@@ -94,6 +112,8 @@ Object.keys(SAKURA_LABEL).forEach((key,i)=>{
 
 /* ヒロイン別・立ち絵パッチ */
 const EXPRS=[["normal","通常"],["smile","笑顔"],["shy","照れ"],["surprised","驚き"],["shy2","照れ2（素材のみ）"],["prim","すまし（素材のみ）"]];
+/* ヒロイン別・立ち絵パッチ（口パク無しは本編のnoLipと同じ） */
+const PATCH_NOLIP={akari:["shy2"],yuki:["surprised","prim"],rin:["shy","shy2"]};
 HEROINES.forEach(h=>{
  const D=PNGTUBER[h.id];if(!D)return;
  grid=section(h.name+"・立ち絵パッチ");
@@ -105,15 +125,17 @@ HEROINES.forEach(h=>{
   const mouthSmile=img(D.img.mouthSmile,"patch");place(mouthSmile,D.geo.mouthSmile);mouthSmile.style.opacity=(key==="smile")?1:0;stage.appendChild(mouthSmile);
   const mouthS=img(D.img.mouthS,"patch");place(mouthS,D.geo.mouthS);stage.appendChild(mouthS);
   const eyes=img(D.img.eyes,"patch");place(eyes,D.geo.eyes);stage.appendChild(eyes);
-  const c=makeCard(h.id.toUpperCase()+"-T"+(i+1)+" "+key,h.name+"・"+label,stage,"");
-  c.lip=v=>{mouthS.style.opacity=v?1:0;mouthSmile.style.opacity=(!v&&key==="smile")?1:0};
+  const nolip=(PATCH_NOLIP[h.id]||[]).indexOf(key)>=0;
+  const c=makeCard(h.id.toUpperCase()+"-T"+(i+1)+" "+key,h.name+"・"+label,stage,nolip?"（口パク無し）":"");
+  if(nolip){c.lip=null;c.mark="口パク無し";c.card.classList.add("nolip")}
+  else{c.lip=v=>{mouthS.style.opacity=v?1:0;mouthSmile.style.opacity=(!v&&key==="smile")?1:0}}
   c.blink=()=>{eyes.style.opacity=1;setTimeout(()=>eyes.style.opacity=0,180)};
   grid.appendChild(c.card);
  });
 });
 
-/* 私服16枚・複数人表示の口パク */
-grid=section("私服16枚・複数人表示の口パク（瞬き無し）");
+/* 私服16枚（口パク無し：全16枚とも本編では口パクしない） */
+grid=section("私服16枚（口パク無し）");
 HEROINES.forEach(h=>{
  ["spring","summer","autumn","winter"].forEach((season,i)=>{
   const stage=document.createElement("div");stage.className="stage";
@@ -123,8 +145,8 @@ HEROINES.forEach(h=>{
   mouth.style.width=pos[2]+"%";mouth.style.left=(pos[0]-pos[2]/2)+"%";mouth.style.top="calc("+pos[1]+"% - "+(pos[2]*0.15)+"%)";
   stage.appendChild(mouth);
   const label={spring:"春",summer:"夏",autumn:"秋",winter:"冬"}[season];
-  const c=makeCard(h.id.toUpperCase()+"-C"+(i+1)+" casual-"+season,h.name+"・私服・"+label,stage,"");
-  c.lip=v=>{mouth.style.opacity=v?0.92:0};
+  const c=makeCard(h.id.toUpperCase()+"-C"+(i+1)+" casual-"+season,h.name+"・私服・"+label,stage,"（口パク無し）");
+  c.lip=null;c.mark="口パク無し";c.card.classList.add("nolip");
   grid.appendChild(c.card);
  });
 });
@@ -135,6 +157,94 @@ document.getElementById("allBlink").onclick=()=>cards.forEach(c=>{if(c.blink)c.b
 document.getElementById("copyBtn").onclick=()=>{updateOut();const t=document.getElementById("out");t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value)};
 document.getElementById("modal").onclick=()=>{document.getElementById("modal").style.display="none"};
 updateOut();
+
+/* 口パクシーン一覧（3.21）：data.js + story.js から実行時に生成する。
+   口パクが動く場面＝ヒロインがセリフを話す場面だけを集める。
+   複数人シーンは data.js / story.js に場面データが無いため（engine.js が実行時に生成）、別枠で注記だけ出す。 */
+(function(){
+ const box=document.getElementById("lipScenes");if(!box)return;
+ const VARIANT_LABEL={normal:"制服",smile:"制服（笑顔）",shy:"制服（照れ）",club:"部活着",date:"私服（デート）","casual-spring":"私服・春","casual-summer":"私服・夏","casual-autumn":"私服・秋","casual-winter":"私服・冬",yukata:"浴衣",gym:"体操服",ski:"スキーウェア",winter:"冬服",sea:"水着",pool:"水着",sick:"看病着",gyouji:"行事服",grad:"卒業式",planet:"プラネタリウム"};
+ function outfit(v){return VARIANT_LABEL[v]||(v||"制服")}
+ function clean(t){return String(t||"").replace(/\{call\}/g,"主人公").replace(/\{hero\}/g,"ヒロイン").replace(/\s+/g," ").trim()}
+ function quote(t){const m=String(t||"").match(/「([^」]*)」/);return m?m[1]:""}
+ function head(t,preferQuote){const s=(preferQuote?(quote(t)||clean(t)):clean(t));return s.length>30?s.slice(0,30)+"…":s}
+ function heroName(id){const h=(typeof HEROINES!=="undefined")?HEROINES.find(x=>x.id===id):null;return h?h.name:id}
+ const HIDS=["sakura","akari","yuki","rin"];
+ const rows={sakura:[],akari:[],yuki:[],rin:[]};
+ const flex=[]; /* ヒロインが実行時に決まる場面 */
+ let total=0;
+ function add(hero,scene,line,variant,src){
+  const r={scene:scene,hero:heroName(hero),line:line,variant:outfit(variant),src:src};
+  if(rows[hero])rows[hero].push(r);else flex.push(r);
+  total++;
+ }
+ /* 個別ストーリー STORY：章ごとの場面。hero 付きの場面＝ヒロインのセリフ。
+    ただし口パクしない場面は除く。りんの照れ（variant:"shy"）は本編で口パク無し。
+    さくらの頬杖の1場面（第7章・蛇尾川の土手 場面4、セリフに「考え」）も口パク無し。 */
+ if(typeof STORY!=="undefined")HIDS.forEach(hid=>{
+  STORY[hid].forEach(ch=>{ch.scenes.forEach((sc,i)=>{
+   if(!sc.hero)return;
+   if(sc.hero==="rin"&&sc.variant==="shy")return;
+   if(sc.hero==="sakura"&&ch.title.indexOf("蛇尾川の土手")>=0&&i===3)return;
+   add(sc.hero,ch.title+"（場面"+(i+1)+"）",head(sc.text,false),sc.variant,"個別ストーリー");
+  })});
+ });
+ /* 地域イベント LOCAL_EVENTS：img＝ヒロイン。img 無しは実行時にヒロインが決まる表情イベント */
+ if(typeof LOCAL_EVENTS!=="undefined")LOCAL_EVENTS.forEach(ev=>{
+  if(ev.img)add(ev.img,ev.title+"（"+ev.id+"）",head(ev.text,true),"","地域イベント");
+  else{flex.push({scene:ev.title+"（"+ev.id+"）",hero:"―（実行時に決まる）",line:head(ev.text,true),variant:"制服",src:"地域イベント（表情）"});total++;}
+ });
+ /* 秘密イベント SECRET_EVENTS：本編では全て speechHero=null（他の人のセリフだけ）なので
+    口パクしない。全6件を一覧から除く。 */
+ /* ほっこりイベント HOKKORI（data.js）：次の6件は口パクしないので一覧から除く。
+    speechHero=null（他の人のセリフだけ）：坂道の荷物・帰り道の駄菓子屋・忘れ物の傘・帰り道のアイス。
+    ヒロインのセリフが無い（地の文だけ）：看病のおかゆ・マフラーの片端。 */
+ const HOK_NOLIP=["hok_granny","hok_dagashi","hok_umbrella","hok_ice","hok_okayu","hok_muffler"];
+ if(typeof HOKKORI!=="undefined")HOKKORI.forEach(ev=>{
+  if(HOK_NOLIP.indexOf(ev.id)>=0)return;
+  if(ev.img)add(ev.img,ev.title+"（"+ev.id+"）",head(ev.text,true),"","ほっこりイベント");
+ });
+ /* 放課後の会話 HEROINES[].lines：q＝ヒロインの問いかけ */
+ if(typeof HEROINES!=="undefined")HEROINES.forEach(h=>{
+  (h.lines||[]).forEach((ln,i)=>{add(h.id,"放課後の会話"+(i+1),head(ln.q||ln.ta||"",false),"","放課後の会話")});
+ });
+ /* 連絡の返信 CONTACT_REPLIES：ヒロイン×話題 */
+ if(typeof CONTACT_REPLIES!=="undefined"&&typeof CONTACT_TOPICS!=="undefined"){
+  const topicName={};CONTACT_TOPICS.forEach(t=>{topicName[t.id]=t.name});
+  HIDS.forEach(hid=>{
+   const rep=CONTACT_REPLIES[hid];if(!rep)return;
+   Object.keys(rep).forEach(tid=>{add(hid,"連絡「"+(topicName[tid]||tid)+"」",head(rep[tid],false),"","連絡の返信")});
+  });
+ }
+ function table(list){
+  const tb=document.createElement("table");tb.className="lipTable";
+  tb.innerHTML="<tr><th>場面</th><th>ヒロイン</th><th>セリフの先頭</th><th>服装</th><th>出典</th></tr>";
+  list.forEach(r=>{
+   const tr=document.createElement("tr");
+   [r.scene,r.hero,r.line,r.variant,r.src].forEach((v,i)=>{
+    const td=document.createElement("td");if(i===2)td.className="line";td.textContent=v;tr.appendChild(td);
+   });
+   tb.appendChild(tr);
+  });
+  return tb;
+ }
+ function h2(text){const e=document.createElement("h2");e.textContent=text;box.appendChild(e)}
+ function h3(text){const e=document.createElement("h3");e.textContent=text;box.appendChild(e)}
+ function note(text){const e=document.createElement("p");e.className="note";e.textContent=text;box.appendChild(e)}
+ h2("口パクシーン一覧（全"+total+"件）");
+ note("出典：data.js（HOKKORI・放課後の会話）＋ story.js（個別ストーリー・地域イベント・連絡の返信）。口パクしない場面は除いている（秘密イベント全6件、ほっこりイベント6件、りんの照れ7場面、さくらの頬杖1場面）。セリフが取れない構造の場面はタイトルとヒロインだけ載せている。口パクシーンは元の画像（PNGTuber立ち絵・私服画像）だけを使う。");
+ HIDS.forEach(hid=>{
+  h3(heroName(hid)+"（"+rows[hid].length+"件）");
+  box.appendChild(table(rows[hid]));
+ });
+ if(flex.length){
+  h3("ヒロインが実行時に決まる場面（"+flex.length+"件）");
+  note("場面データにヒロインが固定されていないため、遊ぶヒロインによって口パクする人が変わる。");
+  box.appendChild(table(flex));
+ }
+ h3("複数人シーン（別枠）");
+ note("デート中の鉢合わせ（2人）・3人デート・みんなでお出かけ（3〜4人）・放課後の教室（3人以上）は、engine.js が実行時に生成するため、data.js / story.js には場面データが無く、この一覧には載せられない。口パク中は話し手のヒロインだけが元の画像で動き、読み終わったら全員が表情画像になる。");
+})();
 </script>
 </body>
 </html>

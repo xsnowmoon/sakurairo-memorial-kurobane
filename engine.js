@@ -229,6 +229,28 @@ const EXPR22_BLANK_RE=/ぽかん|呆然|無表情|真顔|ぼーっと/;
 function expImg(hero,key){const e=EXPR22[key]||EXPR22.neutral;return "single/"+hero+"-exp"+String(e.n).padStart(2,"0")+".webp"}
 /* 3.20: 制服系 variant かどうか（表情画像は制服の場面だけに使う） */
 function isUniformVariant(v){return !v||v==="normal"||v==="smile"||v==="shy"}
+/* 3.21: 口パクシーンかどうか。ヒロインのセリフがあり、ヒロイン読み上げがONの場面は
+   口パクするので元の画像だけを使う（口位置は50回以上調整したもの。表情画像の上では合わない） */
+function heroLipSyncScene(){return !!(tuberCur.speaking&&speakHero)}
+let tuberShowExpOnce=false; /* 3.22: 読み終わった後の表情表示のため、次回のtuberShowだけexp分岐を許可する */
+/* 3.22: ハイブリッド表示。口パク中は元の画像、読み終わったらその場面の
+   表情画像に切り替える（読み上げONでもOFFでも、表情画像が見られる） */
+function tuberSwitchToExpAfterSpeech(){
+ if(!tuberCur.hero||tuberCur.hero==="sakura")return;
+ if(!tuberExprOn)return;
+ const sc=tuberCur.sc;if(!sc||!isUniformVariant(sc.variant))return;
+ if(tuberCur.expKey)return; /* すでに表情画像を表示中 */
+ if(!tuberCur.speaking)return; /* ヒロインのセリフが無い場面は最初から表情画像 */
+ tuberShowExpOnce=true;
+ tuberShow(tuberCur.prefix,tuberCur.hero,sc,tuberCur.imgEl,tuberCur.chipEl);
+}
+/* 3.22: 表情画像を表示中に再読み上げが始まったら、口パクのため元の画像に戻す */
+function tuberBackToOriginalForSpeech(){
+ if(!tuberCur.hero||tuberCur.hero==="sakura")return;
+ if(!tuberCur.expKey)return;
+ tuberShowExpOnce=false;
+ tuberShow(tuberCur.prefix,tuberCur.hero,tuberCur.sc,tuberCur.imgEl,tuberCur.chipEl);
+}
 /* 3.20: シーンから表情画像キーを決める（expr22 直指定が最優先） */
 function expKeyFor(sc){
  if(!sc)return "normal";
@@ -358,6 +380,7 @@ function tuberGestureStart(){
  },7500);
 }
 function tuberShow(prefix,hid,sc,imgEl,chipEl){
+ const __forceExp=tuberShowExpOnce;tuberShowExpOnce=false; /* 3.22: 読み終わった後の1回だけexp分岐を許可する */
  const D=(typeof PNGTUBER!=="undefined")?PNGTUBER[hid]:null;
  const els=tuberEls(prefix);
  if(!D||!els.wrap){tuberHide(prefix);return}
@@ -371,7 +394,7 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  const __segs=(typeof speechSegments==="function")?speechSegments(sc,hero(hid)):[];
  const __heroText=__segs.filter(function(s){return s.kind==="hero"}).map(function(s){return s.text}).join("");
  const __scExpr=Object.assign({},sc,{text:__heroText});
- tuberCur={prefix:prefix,hero:hid,expr:tuberExprFor(__scExpr),sc:sc,speaking:__heroText.length>0};
+ tuberCur={prefix:prefix,hero:hid,expr:tuberExprFor(__scExpr),sc:sc,speaking:__heroText.length>0,imgEl:imgEl,chipEl:chipEl};
  tuberMouth=0;tuberGestureStop();
  if(hid==="sakura"&&tuberExprOn&&els.full){
   tuberPreload();
@@ -401,9 +424,11 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   }
   if(tuberCur.speaking)tuberGestureStart();
   if(chipEl){chipEl.textContent="🌸 さくら・"+(SAKURA_EXPR_LABEL[target]||target);chipEl.classList.remove("hidden")}
- }else if(hid!=="sakura"&&tuberExprOn&&els.full&&isUniformVariant(sc.variant)){
+ }else if(hid!=="sakura"&&tuberExprOn&&els.full&&isUniformVariant(sc.variant)&&(!heroLipSyncScene()||__forceExp)){
   /* 3.20: さくら以外＋表情ON＋制服の場面は、表情画像22種で表示する。
-     私服・浴衣・体操服・スキー・水着などの場面は、従来のパッチ分岐へ落とす */
+     私服・浴衣・体操服・スキー・水着などの場面は、従来のパッチ分岐へ落とす
+     3.21: 口パクシーン（ヒロインのセリフを読み上げる場面）は元の画像だけを使う
+     3.22: 読み終わった後（__forceExp）は表情画像に切り替える */
   tuberPreloadExp(hid);
   const target=expKeyFor(__scExpr);
   tuberCur.expKey=target;
@@ -420,13 +445,11 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
    /* 連続するセリフでは通常に戻さず、今の表情から次の表情へ直接クロスフェードする */
    if(act.dataset.key!=="exp:"+target)tuberSetExpFull(target,true);
   }else{
-   els.full.style.transition="none";els.full.style.opacity=0;
-   els.full.dataset.key="exp:neutral";els.full.src=expImg(hid,"neutral");
+   /* 3.21: 最初から目標の表情を出す。neutral＝無表情の画像を430ms出すのはやめた */
+   els.full.style.transition="none";els.full.style.opacity=1;
+   els.full.dataset.key="exp:"+target;els.full.src=expImg(hid,target);
    if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0;els.full2.dataset.key=""}
    els.wrap.dataset.fullActive="1";
-   setTimeout(function(){
-    if(tuberCur.hero===hid&&tuberCur.expKey===target)tuberSetExpFull(target,true);
-   },430);
   }
   try{unlockMem("exp-"+hid+"-"+target)}catch(e){}
   const h2=hero(hid);
@@ -460,6 +483,8 @@ function tuberHide(prefix){
 function tuberTalkStart(){
  if(typeof duoTalkStart==="function")duoTalkStart();
  if(tuberLipTimer||!tuberCur.hero)return;
+ /* 3.22: 表情画像を表示中に読み上げが始まったら、口パクのため元の画像に戻す */
+ if(tuberCur.expKey)tuberBackToOriginalForSpeech();
  let i=0;const seq=[1,0,1,1,0,1];
  tuberLipTimer=setInterval(function(){tuberMouth=seq[i%seq.length];i++;tuberApplyFace()},130);
 }
@@ -926,6 +951,34 @@ function duoLayoutMouths(){
  });
 }
 if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("resize",duoLayoutMouths);
+/* 3.22: ハイブリッド表示（複数人）。読み終わったら全員を表情画像に切り替える。
+   口パク中は元の画像、読み終わったら3.20と同じ表情画像になる */
+function duoSwitchToExpAfterSpeech(){
+ if(!duoState||!duoState.sc||!duoState.ids||!duoState.ids.length)return;
+ if(!duoState.speaker||!speakHero)return; /* 口パクしていない場面は最初から表情画像 */
+ const sc=duoState.sc;
+ if(!isUniformVariant(sc.variant)||!isUniformVariant(sc.duoVariant))return;
+ if(duoState.panels.every(function(p){return p.expKey}))return; /* すでに全員が表情画像 */
+ const ids=duoState.ids,speaker=duoState.speaker;
+ const keys=ids.map(function(id){
+  if(id===speaker){
+   let tx="";
+   try{
+    const segs=(typeof speechSegments==="function")?speechSegments(sc,hero(sc.hero)):[];
+    tx=segs.filter(function(x){return x.kind==="hero"&&x.hero&&x.hero.id===id}).map(function(x){return x.text}).join("");
+   }catch(e){}
+   return expKeyFor({variant:sc.variant,text:tx||sc.text||"",expr22:sc.expr22});
+  }
+  const mine=duoQuoteFor(sc,id);
+  return mine?expKeyFor({variant:sc.variant,text:mine}):"smile";
+ });
+ const panels=duoPanels(duoState.prefix);
+ ids.forEach(function(id,i){
+  if(panels[i])panels[i].src=expImg(id,keys[i]);
+  duoState.panels[i].expKey=keys[i];
+  try{unlockMem("exp-"+id+"-"+keys[i])}catch(e){}
+ });
+}
 function duoTalkStart(){
  if(duoLipTimer||!duoState||!duoState.speaker)return;
  const idx=duoState.ids.indexOf(duoState.speaker);
@@ -935,6 +988,15 @@ function duoTalkStart(){
  duoLayoutMouths();
  if(panel)panel.classList.add("duo-talking");
  if(m)m.style.opacity=0;
+ /* 3.21: 話し手の口パクを動かす。duoLipTimer は今まで一度もセットされず、
+    複数人シーンの口パクは一度も動かなかった（3.05からの欠落） */
+ let i=0;const seq=[1,0,1,1,0,1];
+ duoLipTimer=setInterval(function(){
+  if(!duoState||!duoState.speaker){duoTalkStop();return}
+  const mm=duoMouthEls(duoState.prefix)[duoState.ids.indexOf(duoState.speaker)];
+  if(mm)mm.style.opacity=seq[i%seq.length]===1?1:0;
+  i++;
+ },130);
 }
 function duoTalkStop(){
  if(duoLipTimer){clearInterval(duoLipTimer);duoLipTimer=null}
@@ -973,8 +1035,9 @@ function applyDuo(prefix,sc){
   }
   if(ids.indexOf(speaker)<0)speaker=null;
   /* 3.20: 制服の場面だけ全員を表情画像にする。私服デートなどの場面は
-     従来の服装画像のまま（メンバーの服装がバラバラにならないようにする） */
-  const duoExp=isUniformVariant(sc.variant)&&isUniformVariant(sc.duoVariant);
+     従来の服装画像のまま（メンバーの服装がバラバラにならないようにする）
+     3.21: 口パクシーン（話し手のセリフを読み上げる場面）は元の画像だけを使う */
+  const duoExp=isUniformVariant(sc.variant)&&isUniformVariant(sc.duoVariant)&&!(speaker&&speakHero);
   const duoExpKeys=duoExp?ids.map(function(id){
    if(id===speaker){
     let tx="";
@@ -992,7 +1055,7 @@ function applyDuo(prefix,sc){
    extras.forEach(function(el,i){if(el&&i<n-1)el.src=expImg(ids[i+1],duoExpKeys[i+1])});
    ids.forEach(function(id,i){try{unlockMem("exp-"+id+"-"+duoExpKeys[i])}catch(e){}});
   }
-  duoState={prefix:prefix,ids:ids,speaker:speaker,
+  duoState={prefix:prefix,ids:ids,speaker:speaker,sc:sc, /* 3.22: 読み終わった後の表情切替で場面を使う */
    panels:ids.map(function(id,i){return{id:id,variant:variants[i],expKey:duoExp?duoExpKeys[i]:null}})};
   duoPanels(prefix).forEach(function(el,i){
    if(!el)return;
@@ -3847,7 +3910,7 @@ function doSpeakScene(sc,h){
  let i=0;
  const next=function(){
   if(gen!==speakGen)return;
-  if(i>=segs.length){speakingKind=null;tuberTalkStop();return}
+  if(i>=segs.length){speakingKind=null;tuberTalkStop();tuberSwitchToExpAfterSpeech();duoSwitchToExpAfterSpeech();return}
   const s=segs[i++];
   const t=speakTextOf(Object.assign({},sc,{text:s.text}),s.hero||h).trim();
   if(!t){next();return}
@@ -3889,7 +3952,7 @@ function toggleSpeakHero(){
  speakHero=!speakHero;
  try{localStorage.setItem("sakura-memorial-speakhero-v2",speakHero?"1":"0")}catch(e){}
  refreshSpeakBtns();refreshSpeakIcons();
- if(speakHero){toast("ヒロイン読み上げON：ヒロインの会話が自動で読み上げられます");speakCurrentScene()}else{if(speakingKind==="hero")stopSpeak();toast("ヒロイン読み上げOFF")}
+ if(speakHero){toast("ヒロイン読み上げON：ヒロインの会話が自動で読み上げられます");speakCurrentScene()}else{if(speakingKind==="hero")stopSpeak();tuberSwitchToExpAfterSpeech();duoSwitchToExpAfterSpeech();toast("ヒロイン読み上げOFF")}
 }
 /* 旧名のまま残す（2.88までの呼び出し口）。今はヒロイン用の切替と同じ */
 function toggleSpeakAuto(){toggleSpeakHero()}
