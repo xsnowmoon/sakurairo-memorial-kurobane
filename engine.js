@@ -176,6 +176,15 @@ function tuberApplyFace(){
   }
   return;
  }
+ if(tuberCur.expKey){
+  /* 3.20: 表情画像モードは口パッチだけ重ねる。横向きの anxious/pout は
+     口の位置が合わないため口パクなし。目は常に表情画像のものを使う */
+  els.mouthS.style.left="40%";els.mouthS.style.top="41%";els.mouthS.style.width="20%";
+  els.mouthS.style.opacity=(tuberMouth===1&&["anxious","pout"].indexOf(tuberCur.expKey)<0)?1:0;
+  els.expr.style.opacity=0;els.blush.style.opacity=0;els.mouthSmile.style.opacity=0;
+  els.eyes.style.opacity=0;
+  return;
+ }
  const D=PNGTUBER[tuberCur.hero];if(!D)return;
  const ep=(tuberCur.expr==="surprised")?D.img.surprised:(tuberCur.expr==="shy2")?D.img.shy2:(tuberCur.expr==="prim")?D.img.prim:null;
  if(ep){els.expr.src=ep;els.expr.style.opacity=1}else els.expr.style.opacity=0;
@@ -192,6 +201,52 @@ function tuberSetGeo(els,D){
 }
 /* 2.93 さくらの表情・しぐさ（PNGTuber素材、シーン連動） */
 const SAKURA_EXPR_LABEL={joy:"喜び",sad:"悲しみ",anger:"怒り",fear:"恐怖",surprise:"驚き",neutral:"無表情（平常）",smile:"微笑",wry:"苦笑",confused:"困惑",anxious:"不安",relieved:"安堵",tired:"疲れ",sleepy:"眠気",focus:"集中",pain:"痛み",endure:"我慢",dissatisfied:"不満",doubt:"疑い",impressed:"感心",expect:"期待",disappointed:"がっかり",tere:"照れ",sune:"すねる",sweat:"冷や汗・焦り",kirakira:"目キラキラ",teary:"涙目",blush:"頬染め",kiri:"キリッ",howahowa:"ほわほわ",sigh:"ため息",yawn:"あくび",cheekrest:"頬杖",armscross:"腕組み",lookaway:"そっぽ向き",uwame:"上目遣い",pointlaugh:"指さし笑い"};
+/* 3.20: 表情画像22種（全ヒロイン共通・制服姿）。画像は single/<hero>-exp01〜22.webp */
+const EXPR22={
+ normal:{n:1,label:"通常（穏やかな微笑）"},smile:{n:2,label:"笑顔（口を開けた笑い）"},
+ shySmile:{n:3,label:"照れ笑い（はにかみ）"},anger:{n:4,label:"怒り"},
+ sad:{n:5,label:"悲しみ（落ち込み）"},cry:{n:6,label:"泣き顔（目を閉じて涙）"},
+ surprised:{n:7,label:"驚き"},serious:{n:8,label:"真剣（真顔）"},
+ joy:{n:9,label:"嬉しそうな笑顔"},puzzled:{n:10,label:"きょとん（疑問）"},
+ anxious:{n:11,label:"不安（横向き）"},sigh:{n:12,label:"ため息（眠そう・疲れ）"},
+ mischief:{n:13,label:"いたずらっぽい笑み（ニヤリ）"},prim:{n:14,label:"すまし顔（自信げな微笑）"},
+ dissatisfied:{n:15,label:"不満（下向き）"},sune:{n:16,label:"拗ね顔"},
+ tere:{n:17,label:"照れ（赤面）"},sweat:{n:18,label:"焦り（汗）"},
+ pout:{n:19,label:"頬を膨らませた拗ね顔（横向き）"},gentleSmile:{n:20,label:"微笑"},
+ neutral:{n:21,label:"無表情（真顔）"},wink:{n:22,label:"ウインク笑顔"}};
+/* 3.20: さくら用表情キー（tuberSceneExpr / tuberExprFor の戻り値）→ 表情画像キー */
+const EXPR22_FALLBACK={joy:"joy",sad:"sad",anger:"anger",fear:"anxious",surprise:"surprised",
+ neutral:"neutral",smile:"gentleSmile",wry:"mischief",confused:"puzzled",anxious:"anxious",
+ relieved:"gentleSmile",tired:"sigh",sleepy:"sigh",focus:"serious",pain:"sad",
+ endure:"dissatisfied",dissatisfied:"dissatisfied",doubt:"puzzled",impressed:"joy",
+ expect:"joy",disappointed:"sad",tere:"tere",sune:"sune",sweat:"sweat",kirakira:"joy",
+ teary:"cry",blush:"tere",kiri:"serious",howahowa:"gentleSmile",sigh:"sigh",yawn:"sigh",
+ cheekrest:"sigh",armscross:"dissatisfied",lookaway:"anxious",uwame:"tere",
+ pointlaugh:"mischief",normal:"normal",shy:"shySmile",surprised:"surprised"};
+/* 3.20: ぽかんとした無表情のセリフ（neutral 専用ルール。既存セリフに該当なし） */
+const EXPR22_BLANK_RE=/ぽかん|呆然|無表情|真顔|ぼーっと/;
+/* 3.20: 表情画像のパス */
+function expImg(hero,key){const e=EXPR22[key]||EXPR22.neutral;return "single/"+hero+"-exp"+String(e.n).padStart(2,"0")+".webp"}
+/* 3.20: 制服系 variant かどうか（表情画像は制服の場面だけに使う） */
+function isUniformVariant(v){return !v||v==="normal"||v==="smile"||v==="shy"}
+/* 3.20: シーンから表情画像キーを決める（expr22 直指定が最優先） */
+function expKeyFor(sc){
+ if(!sc)return "normal";
+ if(sc.expr22&&EXPR22[sc.expr22])return sc.expr22;
+ const k=(typeof tuberSceneExpr==="function")?tuberSceneExpr(sc):"neutral";
+ /* neutral は「既定の無表情」と「ぽかん系の本物の無表情」を分ける。
+    ぽかん系のセリフだけ neutral、既定は variant から決める（通常は normal） */
+ if(k==="neutral"){
+  if(sc.text&&EXPR22_BLANK_RE.test(sc.text))return "neutral";
+  if(typeof tuberExprFor==="function"){const k2=tuberExprFor(sc);if(EXPR22_FALLBACK[k2])return EXPR22_FALLBACK[k2]}
+  return "normal"}
+ if(EXPR22_FALLBACK[k])return EXPR22_FALLBACK[k];
+ return "neutral"}
+/* 3.20: 複数人シーンのテキストから、その人の「名前「セリフ」」を抜き出す */
+function duoQuoteFor(sc,hid){
+ const h=(typeof hero==="function")?hero(hid):null;if(!h||!sc||!sc.text)return "";
+ const re=new RegExp("(?:^|[。\\n])\\s*(?:"+h.short+"|"+h.name+")\\s*「([^」]*)」","g");
+ let out=[],m;while((m=re.exec(sc.text))!==null)out.push(m[1]);return out.join("")}
 let tuberExprOn=true;
 try{tuberExprOn=localStorage.getItem("sakura-memorial-tuber-expr-v1")!=="0"}catch(e){}
 let tuberFullKey=null,tuberSceneKey=null,tuberGestureTimer=null,tuberGestureBack=null;
@@ -199,6 +254,7 @@ function tuberSceneExpr(sc){
  const v=(sc&&sc.variant)||"",tx=(sc&&sc.text)||"";
  const rules=[
   [/あはは|あっは|笑っちゃ|おかしい/,"pointlaugh"],
+  [/ぽかん|呆然|無表情|真顔|ぼーっと/,"neutral"], /* 3.20: ぽかん系は無表情（既存セリフに該当なし） */
   [/えっ|ええっ|！？|!\?|びっくり|驚/,"surprise"],
   [/泣|涙|うっ…|ぐす/,"teary"],
   [/ごめん|申し訳|謝/,"sad"],
@@ -262,6 +318,26 @@ function tuberSetFull(key,fade){
  if(els.wrap)els.wrap.dataset.fullActive=(nxt===els.full2)?"2":"1";
  tuberFullKey=key;
 }
+/* 3.20: 表情画像22枚の遅延先読み（ヒロインごと・一度だけ） */
+let tuberPreloadedExp={};
+function tuberPreloadExp(hid){if(tuberPreloadedExp[hid])return;tuberPreloadedExp[hid]=true;
+ Object.keys(EXPR22).forEach(function(k){const im=new Image();im.src=expImg(hid,k)});}
+/* 3.20: 表情画像版の tuberSetFull（tuberFullSrc の代わりに expImg を使う） */
+function tuberSetExpFull(key,fade){
+ const els=tuberEls(tuberCur.prefix);if(!els.full)return;
+ const cur=tuberActiveFull(els);
+ if(cur&&cur.dataset.key===("exp:"+key)&&cur.style.opacity==="1")return;
+ const nxt=(cur===els.full&&els.full2)?els.full2:els.full;
+ nxt.dataset.key="exp:"+key;nxt.src=expImg(tuberCur.hero,key);
+ nxt.style.transition=fade?"opacity .45s ease-in-out":"none";
+ void nxt.offsetWidth;
+ nxt.style.opacity=1;
+ if(cur&&cur!==nxt){
+  cur.style.transition=fade?"opacity .45s ease-in-out":"none";
+  cur.style.opacity=0;
+ }
+ if(els.wrap)els.wrap.dataset.fullActive=(nxt===els.full2)?"2":"1";
+}
 function tuberGestureStop(){
  if(tuberGestureTimer){clearInterval(tuberGestureTimer);tuberGestureTimer=null}
  if(tuberGestureBack){clearTimeout(tuberGestureBack);tuberGestureBack=null}
@@ -308,6 +384,7 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   els.mouthSmile.style.opacity=0;els.mouthS.style.opacity=0;els.eyes.style.opacity=0;
   els.wrap.style.aspectRatio="2/3";
   const target=tuberSceneKey;
+  try{unlockMem("exp-sakura-"+expKeyFor(__scExpr))}catch(e){} /* 3.20: さくらの表情もアルバムに解放 */
   const act=tuberActiveFull(els);
   if(sameStage&&act&&act.style.opacity==="1"&&tuberFullKey){
    /* 2.95: 連続するさくらのセリフでは無表情に戻さず、
@@ -324,22 +401,52 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   }
   if(tuberCur.speaking)tuberGestureStart();
   if(chipEl){chipEl.textContent="🌸 さくら・"+(SAKURA_EXPR_LABEL[target]||target);chipEl.classList.remove("hidden")}
+ }else if(hid!=="sakura"&&tuberExprOn&&els.full&&isUniformVariant(sc.variant)){
+  /* 3.20: さくら以外＋表情ON＋制服の場面は、表情画像22種で表示する。
+     私服・浴衣・体操服・スキー・水着などの場面は、従来のパッチ分岐へ落とす */
+  tuberPreloadExp(hid);
+  const target=expKeyFor(__scExpr);
+  tuberCur.expKey=target;
+  els.base.src=expImg(hid,"normal");
+  els.base.style.objectFit="contain"; /* 3.20: akari-exp01だけ800x1600(1:2)のため、base層の引き伸ばしを防ぐ。2:3の画像には影響なし */
+  tuberSetGeo(els,D);
+  els.mouthS.src=D.img.mouthS;
+  els.mouthS.style.left="40%";els.mouthS.style.top="41%";els.mouthS.style.width="20%";
+  els.expr.style.opacity=0;els.blush.style.opacity=0;
+  els.mouthSmile.style.opacity=0;els.mouthS.style.opacity=0;els.eyes.style.opacity=0;
+  els.wrap.style.aspectRatio="2/3";
+  const act=tuberActiveFull(els);
+  if(sameStage&&act&&act.style.opacity==="1"&&act.dataset.key&&act.dataset.key.indexOf("exp:")===0){
+   /* 連続するセリフでは通常に戻さず、今の表情から次の表情へ直接クロスフェードする */
+   if(act.dataset.key!=="exp:"+target)tuberSetExpFull(target,true);
+  }else{
+   els.full.style.transition="none";els.full.style.opacity=0;
+   els.full.dataset.key="exp:neutral";els.full.src=expImg(hid,"neutral");
+   if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0;els.full2.dataset.key=""}
+   els.wrap.dataset.fullActive="1";
+   setTimeout(function(){
+    if(tuberCur.hero===hid&&tuberCur.expKey===target)tuberSetExpFull(target,true);
+   },430);
+  }
+  try{unlockMem("exp-"+hid+"-"+target)}catch(e){}
+  const h2=hero(hid);
+  if(chipEl){chipEl.textContent="🌸 "+(h2?h2.short:hid)+"・"+(EXPR22[target]?EXPR22[target].label:target);chipEl.classList.remove("hidden")}
  }else{
-  tuberSceneKey=null;tuberFullKey=null;
+  tuberSceneKey=null;tuberFullKey=null;tuberCur.expKey=null;
   if(els.full){els.full.style.opacity=0;els.full.dataset.key=""}
   if(els.full2){els.full2.style.opacity=0;els.full2.dataset.key=""}
   /* 2.95: 表情OFFへ切り替えた直後でも、ベース絵を旧来の動く立ち絵用に
      戻す（表情画像の上に口パッチがずれて浮く不具合の修正） */
-  els.base.src=D.img.base;els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
+  els.base.src=D.img.base;els.base.style.objectFit="";els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
   tuberApplyFace();
  }
  els.wrap.classList.remove("hidden");
  if(imgEl)imgEl.classList.add("hidden");
- if(chipEl&&!(hid==="sakura"&&tuberExprOn)){const h=hero(hid);chipEl.textContent="🌸 "+(h?h.short:hid)+"・動く立ち絵";chipEl.classList.remove("hidden")}
+ if(chipEl&&!(hid==="sakura"&&tuberExprOn)&&!tuberCur.expKey){const h=hero(hid);chipEl.textContent="🌸 "+(h?h.short:hid)+"・動く立ち絵";chipEl.classList.remove("hidden")}
  if(!tuberBlinkTimer)tuberBlinkTimer=setInterval(function(){
   if(!tuberCur.hero)return;const e=tuberEls(tuberCur.prefix);if(!e.eyes)return;
   tuberBlinking=true;tuberApplyFace();
-  if(!(tuberCur.hero==="sakura"&&tuberExprOn))e.eyes.style.opacity=1;
+  if(!(tuberCur.hero==="sakura"&&tuberExprOn)&&!tuberCur.expKey)e.eyes.style.opacity=1;
   setTimeout(function(){tuberBlinking=false;if(e.eyes)e.eyes.style.opacity=0;tuberApplyFace()},140);
  },3400);
 }
@@ -865,8 +972,28 @@ function applyDuo(prefix,sc){
    const byWho=heroineByWho(sc.who);if(byWho)speaker=byWho.id;
   }
   if(ids.indexOf(speaker)<0)speaker=null;
+  /* 3.20: 制服の場面だけ全員を表情画像にする。私服デートなどの場面は
+     従来の服装画像のまま（メンバーの服装がバラバラにならないようにする） */
+  const duoExp=isUniformVariant(sc.variant)&&isUniformVariant(sc.duoVariant);
+  const duoExpKeys=duoExp?ids.map(function(id){
+   if(id===speaker){
+    let tx="";
+    try{
+     const segs=(typeof speechSegments==="function")?speechSegments(sc,hero(sc.hero)):[];
+     tx=segs.filter(function(x){return x.kind==="hero"&&x.hero&&x.hero.id===id}).map(function(x){return x.text}).join("");
+    }catch(e){}
+    return expKeyFor({variant:sc.variant,text:tx||sc.text||"",expr22:sc.expr22});
+   }
+   const mine=duoQuoteFor(sc,id);
+   return mine?expKeyFor({variant:sc.variant,text:mine}):"smile";
+  }):null;
+  if(duoExp){
+   main.src=expImg(ids[0],duoExpKeys[0]);
+   extras.forEach(function(el,i){if(el&&i<n-1)el.src=expImg(ids[i+1],duoExpKeys[i+1])});
+   ids.forEach(function(id,i){try{unlockMem("exp-"+id+"-"+duoExpKeys[i])}catch(e){}});
+  }
   duoState={prefix:prefix,ids:ids,speaker:speaker,
-   panels:ids.map(function(id,i){return{id:id,variant:variants[i]}})};
+   panels:ids.map(function(id,i){return{id:id,variant:variants[i],expKey:duoExp?duoExpKeys[i]:null}})};
   duoPanels(prefix).forEach(function(el,i){
    if(!el)return;
    el.classList.toggle("duo-speaking",!!speaker&&ids[i]===speaker);
@@ -1434,6 +1561,34 @@ function riceshowerEvent(done){
  playMp3File("bgm/song05.mp3","event");
 }
 /* ================= LOCAL EVENTS（黒羽・大田原の地元ミニイベント） ================= */
+/* 3.20: 制服の複数人イベント「放課後の教室」。出会ったヒロインが3人以上で
+   たまに発生する。各メンバーのセリフで表情画像が出る（複数人シーンの到達手段）。
+   私服デートではなく制服の場面なので、全員が表情画像になる */
+function uniformGroupEvent(done,lead){
+ const members=HEROINES.filter(function(h){return S.met[h.id]});
+ if(members.length<3){if(done)done();return}
+ const ids=members.map(function(h){return h.id});
+ const LINES={
+  sakura:{text:"「今日も楽しい一日だったね！　みんなでいると、教室まで明るく見えるよ」",expr22:null},
+  akari:{text:"「あははは！　もう、笑いが止まらないよ！」",expr22:"smile"},
+  yuki:{text:"「えへへ……。みんなと一緒だと、なんだか照れちゃうな」",expr22:"shySmile"},
+  rin:{text:"「ふふ。……ね、今の見てた？　ウインクしちゃった」",expr22:"wink"}};
+ members.forEach(function(m){S.aff[m.id]=clamp(S.aff[m.id]+3);S.lastMeet[m.id]=S.turn});
+ S.stats.stress=clamp(S.stats.stress-6);
+ addLog("放課後の教室（"+members.map(function(m){return m.short}).join("・")+"）");
+ const scenes=[];
+ if(lead)scenes.push({sys:true,text:lead});
+ scenes.push({hero:ids[0],who:"　",variant:"normal",group:ids,text:"放課後の教室。机を並べて、ヒロインたちが集まっていた。窓から入る夕日が、制服のブレザーをほんのり染めている。"});
+ members.forEach(function(m){
+  const L=LINES[m.id]||{text:"「うん、今日もいい放課後だったね」",expr22:null};
+  const sc={hero:m.id,who:m.name,variant:"normal",group:ids,duoVariant:"normal",text:m.short+L.text,speechHero:m.id};
+  if(L.expr22)sc.expr22=L.expr22;
+  scenes.push(sc);
+ });
+ scenes.push({hero:ids[0],who:"　",variant:"normal",group:ids,text:"みんなの笑い声が、夕日の教室に響いた。こんな放課後が、ずっと続けばいいのに――そう思った。"});
+ __adminNextNo="UG-classroom";
+ playNovel(scenes,function(){stopMp3File();show("screen-game");render();if(done)done()},"🏫 放課後の教室");
+}
 function localEvent(done,lead){
  if(typeof nurseTownIntercept==="function"&&nurseTownIntercept(done,lead))return;
  if(riceshowerTry(done))return;
@@ -1445,6 +1600,8 @@ function localEvent(done,lead){
  if(!pool.length)pool=LOCAL_EVENTS.filter(inSeason);
  if(!pool.length){if(done)done();return}
  const metIds0=HEROINES.filter(h=>S.met[h.id]).map(h=>h.id);
+ /* 3.20: 出会ったヒロインが3人以上なら、たまに制服の複数人イベントを出す */
+ if(metIds0.length>=3&&Math.random()<0.12){uniformGroupEvent(done,lead);return}
  if(!metIds0.length){const sp=pool.filter(e=>!e.text.includes("{hero}"));if(!sp.length){const scenes=[];if(lead)scenes.push({sys:true,text:lead});scenes.push({who:"　",text:"その週は一人で黒羽の町を歩いた。知らない道の先に、まだ見ぬ出会いが待っている気がした。"});playNovel(scenes,()=>{stopMp3File();show("screen-game");render();done()},"🏮 黒羽の出来事");return}pool=sp} /* 2.59: 出会う前は一人の出来事だけ */
  const ev=pool[rnd(0,pool.length-1)];S.localSeen.push(ev.id);__adminNextNo="LC-"+ev.id;
  if(typeof localMemHook==="function")localMemHook(ev);
@@ -1469,7 +1626,9 @@ function localEvent(done,lead){
  const scenes=[];
  if(lead)scenes.push({sys:true,text:lead});
  if(ev.pic)scenes.push({who:"　",img:ev.pic,text:"――"+ev.title+"。その景色を、目に焼き付けた。"});
- scenes.push({hero:hid,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:hid,who:"　",variant:"smile",text,speechHero:hid});
+ const sc2={hero:hid,who:"　",variant:"smile",text,speechHero:hid};
+ if(ev.expr22)sc2.expr22=ev.expr22; /* 3.20: 表情直指定をシーンへ受け渡す */
+ scenes.push({hero:hid,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},sc2);
  playNovel(scenes,()=>{stopMp3File();show("screen-game");render();done()},"🏮 黒羽の出来事");const LOCAL_SONGS={gohou:"song13",yana:"song36",ayu_shioyaki:"song36",ayu_tsukami:"song36",ozeki_kinenhi:"song30",ungan_zazen:"song37",ungan_kouyou:"song37",ungan_bridge:"song37"};if(LOCAL_SONGS[ev.id])playMp3File("bgm/"+LOCAL_SONGS[ev.id]+".mp3","local");
 }
 /* ================= KUHI（松尾芭蕉の句碑めぐり・大田原市公式ページ掲載の10か所） ================= */
