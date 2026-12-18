@@ -932,17 +932,17 @@ function dateEncounterScenes(h,p,dv){dv=dv||"date";
  ];
 }
 
-/* 3.02: ダブルデート。もう一人のヒロインも一緒に回る */
+/* 3.02: 3人デート。もう一人のヒロインも一緒に回る */
 function doubleDateScenes(h,p,dv){dv=dv||"date";
  const others=HEROINES.filter(x=>x.id!==h.id&&S.met[x.id]&&(S.aff[x.id]||0)>=40);
  if(!others.length||Math.random()>=0.12)return null;
  const o=others[Math.floor(Math.random()*others.length)];
  const hana=(S.aff[h.id]||0)>=70&&(S.aff[o.id]||0)>=70;
  const join={
-  sakura:"えへへ、今日は私も一緒！ダブルデートだね、"+pCall("sakura")+"！",
-  akari:"おっす！今日は三人で回ろうぜ！ダブルデート、燃えるね！",
+  sakura:"えへへ、今日は私も一緒！3人デートだね、"+pCall("sakura")+"！",
+  akari:"おっす！今日は三人で回ろうぜ！燃えるね！",
   yuki:"…今日は、私もご一緒させてください。…三人なら、少し安心です",
-  rin:"ふふ、今日は三人ね。ダブルデート、楽しみましょう"};
+  rin:"ふふ、今日は三人ね。楽しみましょう"};
  const fun={
   sakura:"ねえねえ、あれ見て！三人だと、楽しさも三倍だね！",
   akari:"三人だと競争もできるじゃん！次、あっちまで競争ね！",
@@ -951,16 +951,16 @@ function doubleDateScenes(h,p,dv){dv=dv||"date";
  const closing={hero:h.id,who:h.name,variant:"shy",text:""};
  const closingTexts={
   focus:{sakura:"…えへへ、今日は私のこと、たくさん見てくれたね",akari:"…今日は私の勝ちだね！また誘ってよ！",yuki:"…今日は、ありがとうございました。…嬉しかったです",rin:"…ふふ、今日は私の勝ちね。また誘ってちょうだい"},
-  both:{sakura:"三人とも笑顔で、いい一日だったね！",akari:"三人とも大満足！最高のダブルデートだったね！",yuki:"…三人とも、笑っていましたね。いい一日でした",rin:"三人とも満足ね。…ふふ、いい一日だったわ"},
+  both:{sakura:"三人とも笑顔で、いい一日だったね！",akari:"三人とも大満足！最高の3人デートだったね！",yuki:"…三人とも、笑っていましたね。いい一日でした",rin:"三人とも満足ね。…ふふ、いい一日だったわ"},
   other:{sakura:"…今日は"+o.short+"ちゃんのこと、よく見てたね。…次は私だけ見てね",akari:"…今日は"+o.short+"に取られた気分。次は私が勝つから！",yuki:"…今日は"+o.short+"さんが主役でしたね。…次は、私も…",rin:"…今日は"+o.short+"に譲ったわ。次は私だけを見てちょうだい"}};
  return [
-  {hero:h.id,duo:o.id,who:"　",variant:dv,duoVariant:dv,enter:()=>{unlockMem("mem_double_date");unlockCasualMem(h.id);unlockCasualMem(o.id);if(hana)unlockAch("ryoute_hana")},text:"待ち合わせ場所には、"+h.name+"だけでなく、"+o.name+"もいた。今日は三人で回るダブルデートになった。"+(hana?"――両手に花。周りの視線が、少しだけ痛い。":"")},
+  {hero:h.id,duo:o.id,who:"　",variant:dv,duoVariant:dv,enter:()=>{unlockMem("mem_double_date");unlockCasualMem(h.id);unlockCasualMem(o.id);if(hana)unlockAch("ryoute_hana")},text:"待ち合わせ場所には、"+h.name+"だけでなく、"+o.name+"もいた。今日は三人で回ることになった。"+(hana?"――両手に花。周りの視線が、少しだけ痛い。":"")},
   {hero:h.id,duo:o.id,who:o.name,variant:dv,duoVariant:dv,text:join[o.id]},
   {hero:h.id,duo:o.id,who:o.name,variant:dv,duoVariant:dv,text:fun[o.id]},
   {hero:h.id,duo:o.id,who:"　",variant:dv,duoVariant:dv,text:p.name+"を三人で回る。どちらの隣を歩く？",choices:[
-   {label:h.short+"の隣を歩く",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+4);addRel(h.id,{trust:3,jealous:-4});addRel(o.id,{jealous:5});closing.text=closingTexts.focus[h.id];addLog("ダブルデートで"+h.short+"の隣を歩いた（好感度+4）")}},
-   {label:"真ん中を歩いて二人と話す",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+2);S.aff[o.id]=clamp(S.aff[o.id]+2);addRel(h.id,{jealous:-2});addRel(o.id,{jealous:-2});closing.text=closingTexts.both[h.id];addLog("ダブルデートで二人とも楽しんだ（両者好感度+2）")}},
-   {label:o.short+"の隣を歩く",effect:()=>{S.aff[o.id]=clamp(S.aff[o.id]+4);addRel(o.id,{trust:3,jealous:-4});addRel(h.id,{jealous:8});addHurt(h.id,3);closing.text=closingTexts.other[h.id];addLog("ダブルデートで"+o.short+"の隣を歩いた（"+o.short+"好感度+4、"+h.short+"のやきもちアップ）")}}
+   {label:h.short+"の隣を歩く",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+4);addRel(h.id,{trust:3,jealous:-4});addRel(o.id,{jealous:5});closing.text=closingTexts.focus[h.id];addLog("3人デートで"+h.short+"の隣を歩いた（好感度+4）")}},
+   {label:"真ん中を歩いて二人と話す",effect:()=>{S.aff[h.id]=clamp(S.aff[h.id]+2);S.aff[o.id]=clamp(S.aff[o.id]+2);addRel(h.id,{jealous:-2});addRel(o.id,{jealous:-2});closing.text=closingTexts.both[h.id];addLog("3人デートで二人とも楽しんだ（両者好感度+2）")}},
+   {label:o.short+"の隣を歩く",effect:()=>{S.aff[o.id]=clamp(S.aff[o.id]+4);addRel(o.id,{trust:3,jealous:-4});addRel(h.id,{jealous:8});addHurt(h.id,3);closing.text=closingTexts.other[h.id];addLog("3人デートで"+o.short+"の隣を歩いた（"+o.short+"好感度+4、"+h.short+"のやきもちアップ）")}}
   ]},
   closing
  ];
@@ -1349,10 +1349,10 @@ const ev=__hokPool[rnd(0,__hokPool.length-1)];weekEvMark("hok:"+ev.id);S.flags.h
 const metIds=HEROINES.filter(h=>S.met[h.id]).map(h=>h.id);
 const hid=(ev.img&&S.met[ev.img])?ev.img:(metIds.length?metIds[rnd(0,metIds.length-1)]:"sakura");const h=hero(hid);
 S.aff[hid]=clamp(S.aff[hid]+5);S.stats.stress=clamp(S.stats.stress-10);S.lastMeet[hid]=S.turn;
-unlockMem(ev.id);addLog("ほっこりイベント「"+ev.title+"」（"+h.short+" 好感度+5、ストレス-10）");
+unlockMem(ev.id);addLog("「"+ev.title+"」（"+h.short+" 好感度+5、ストレス-10）");
 const text=ev.text.replaceAll("{hero}",h.short);
 const hv=(S.turn%2===0)?"smile":"shy";
-playNovel([{hero:hid,who:"　",variant:hv,text:"――ほっこりイベント「"+ev.title+"」"},{hero:hid,who:"　",variant:hv,text,speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:hid}],()=>{show("screen-game");render();done()},"♡ ほっこりイベント");
+playNovel([{hero:hid,who:"　",variant:hv,text:"――「"+ev.title+"」"},{hero:hid,who:"　",variant:hv,text,speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:hid}],()=>{show("screen-game");render();done()},"♡ イベント");
 return true;
 }
 /* ================= RICE SHOWER（2.50新ストーリー「黒羽に眠る風」・競走馬観世音） ================= */
@@ -2720,7 +2720,7 @@ if($("ts-reset"))$("ts-reset").onclick=()=>{META.textSize=100;applyTextSize();pe
 /* ================= ADMIN (maintenance) ================= */
 let ADMIN={bgm:{},overrides:{},custom:[],bgmMode:"rec"};
 let __adminNextNo=null,__adminCurNo=null;
-const BGM_LABELS={opening:"オープニング（プロローグ）",title:"タイトル",daily:"通常（本編）",daily_spring:"通常・春",daily_summer:"通常・夏",daily_autumn:"通常・秋",daily_winter:"通常・冬",event:"イベント",choice:"選択肢・ドキドキ",date:"デート",sad:"悲しい場面",ending:"エンディング",hokkori:"ほっこりイベント",local:"黒羽の出来事（地元イベント）",kuhi:"句碑めぐり",story:"個別ストーリー",matsuri:"夏祭り",sports:"スポーツ行事",culture:"文化祭",sea:"海・夏",snow:"雪・冬",sakura:"桜",rain:"梅雨・雨",tanabata:"七夕",xmas:"クリスマス",illumination:"イルミネーション",newyear:"初詣・正月",valentine:"バレンタイン",halloween:"ハロウィン",trip:"修学旅行",concert:"コンサート",exam:"テスト・受験",birthday:"誕生日",night:"夜",pool:"プール",summer:"夏休み",rooftop:"屋上",sick:"看病",phone:"電話・メール",memory:"回想"};
+const BGM_LABELS={opening:"オープニング（プロローグ）",title:"タイトル",daily:"通常（本編）",daily_spring:"通常・春",daily_summer:"通常・夏",daily_autumn:"通常・秋",daily_winter:"通常・冬",event:"イベント",choice:"選択肢・ドキドキ",date:"デート",sad:"悲しい場面",ending:"エンディング",hokkori:"ほっこり",local:"黒羽の出来事（地元イベント）",kuhi:"句碑めぐり",story:"個別ストーリー",matsuri:"夏祭り",sports:"スポーツ行事",culture:"文化祭",sea:"海・夏",snow:"雪・冬",sakura:"桜",rain:"梅雨・雨",tanabata:"七夕",xmas:"クリスマス",illumination:"イルミネーション",newyear:"初詣・正月",valentine:"バレンタイン",halloween:"ハロウィン",trip:"修学旅行",concert:"コンサート",exam:"テスト・受験",birthday:"誕生日",night:"夜",pool:"プール",summer:"夏休み",rooftop:"屋上",sick:"看病",phone:"電話・メール",memory:"回想"};
 const bgmAudio=new Audio();bgmAudio.loop=true;bgmAudio.volume=bgmVolume;
 const bgmFailedUrls=new Set();
 function adminBgmUrl(name){/* 2.70: 汎用イベントは cafe BGM を週替わりで回す（管理画面で個別設定があればそちら優先） */if(name==="event"&&ADMIN.bgmMode!=="light"&&!(ADMIN.bgm&&ADMIN.bgm.event)){const cn=(((typeof S!=="undefined"&&S&&S.turn)||0)%34)+1;const cu="bgm/cafe"+String(cn).padStart(2,"0")+".mp3";return bgmFailedUrls.has(cu)?"":cu}if(ADMIN.bgmMode==="light")return "";let u;if(ADMIN.bgm&&Object.prototype.hasOwnProperty.call(ADMIN.bgm,name))u=(ADMIN.bgm[name]||"").trim();else if(typeof RECOMMENDED_BGM!=="undefined"&&RECOMMENDED_BGM[name])u=RECOMMENDED_BGM[name];else u="";return bgmFailedUrls.has(u)?"":u} /* 2.57: 未設定の場面は推奨BGMが既定。軽量モードではMP3なし */
@@ -2925,7 +2925,7 @@ function debugPlayNo(raw){
  if(no==="FW-001"){__adminNextNo="FW-001";evFireworks(hero("sakura"),done);return}
  if(m=no.match(/^EV-(\d+)$/)){const fn=scheduledMap()[+m[1]];if(!fn){toast("その週の行事はありません");show("screen-game");render();return}__adminNextNo="EV-"+String(+m[1]).padStart(2,"0");fn(done);return}
  if(m=no.match(/^ST-(SAKURA|AKARI|YUKI|RIN)-(\d+)$/)){const hid=m[1].toLowerCase();const ch=(STORY[hid]||[])[+m[2]-1];if(!ch){toast("その章はありません");return}__adminNextNo="ST-"+hid+"-"+m[2];playNovel([{hero:hid,who:"　",text:"――"+hero(hid).name+"の物語「"+ch.title+"」"}].concat(ch.scenes),done,"📖 "+hero(hid).short+"の物語");return}
- if(m=no.match(/^HK-(.+)$/)){const ev=HOKKORI.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのほっこりイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="HK-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"smile",text:"――ほっこりイベント「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:h.id}],done,"♡ ほっこりイベント");return}
+ if(m=no.match(/^HK-(.+)$/)){const ev=HOKKORI.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="HK-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"smile",text:"――「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:h.id}],done,"♡ イベント");return}
  if(m=no.match(/^LC-(.+)$/)){const ev=LOCAL_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("その地域イベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="LC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:h.id}],done,"🏮 黒羽の出来事");return}
  if(m=no.match(/^KB-(\d+)$/)){S.kuhi=KUHI.slice(0,Math.max(0,+m[1]-1)).map(k=>k.no);kuhiEvent(done,null);return}
  if(m=no.match(/^SC-(.+)$/)){const ev=SECRET_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのレアイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="SC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text,speechHero:null}],done,"✨ レアな出会い");return}
@@ -3104,7 +3104,7 @@ function startOpening(){
  const __opStage=document.querySelector(".op-stage");if(slides.length){A.src=slides[0];if(__opStage)__opStage.style.setProperty("--op-bg","url('"+slides[0]+"')");
   if(slides.length>1){opTimer=setInterval(()=>{opIdx=(opIdx+1)%slides.length;const showEl=opFront==="a"?B:A,hideEl=opFront==="a"?A:B;showEl.src=slides[opIdx];if(__opStage)__opStage.style.setProperty("--op-bg","url('"+slides[opIdx]+"')");showEl.classList.remove("hidden-op");hideEl.classList.add("hidden-op");opFront=opFront==="a"?"b":"a"},4200)}
  }else{A.removeAttribute("src");B.removeAttribute("src")}
- const url=(window.__MUSIC_BLOB_URL&&(adminBgmUrl("opening")||adminBgmUrl("title")||"bgm/op01.mp3")===window.__MUSIC_SRC_URL)?window.__MUSIC_BLOB_URL:(adminBgmUrl("opening")||adminBgmUrl("title")||"bgm/op01.mp3"); /* v2 fix: 全量DL済みの音楽があればそれを使う */
+ const url=(window.__MUSIC_BLOB_URL&&(adminBgmUrl("opening")||adminBgmUrl("title")||"bgm/op01.mp3")===window.__MUSIC_SRC_URL)?window.__MUSIC_BLOB_URL:(adminBgmUrl("opening")||adminBgmUrl("title")||"bgm/op01.mp3"); /* 3.19: ストリーミング再生。直接URLを渡す（全量DL済みのblobがあればそちらを使う） */
  if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}
  bgmName="opening";markBgmHeard("opening");
  try{bgmAudio.loop=false;bgmAudio.src=url;bgmAudio.dataset.track="opening";
@@ -3118,7 +3118,7 @@ $("btn-to-title2").onclick=()=>{beep(660,.08);goTitle()};
 $("btn-opening").onclick=()=>{beep(784,.1);startOpening()};
 if($("btn-opening-title"))$("btn-opening-title").onclick=()=>{beep(784,.1);startOpening()};
 /* 2.76: 手動更新ボタンは廃止。開く時の自動バージョンチェック（index.html head）だけ残す */
-const BGM_ALBUM_LIST=[["opening","オープニング","プロローグ","assets/op01.webp"],["title","タイトル","タイトル画面","assets/op10.webp"],["daily","通常（原曲）","本編の通常週（季節で下の4曲に変化）","assets/op16.webp"],["daily_spring","通常・春","春（3〜5月）のメイン画面","assets/sakura-smile.webp"],["daily_summer","通常・夏","夏（6〜8月）のメイン画面","assets/akari-sea.webp"],["daily_autumn","通常・秋","秋（9〜11月）のメイン画面","assets/op08.webp"],["daily_winter","通常・冬","冬（12〜2月）のメイン画面","assets/rin-winter.webp"],["event","イベント","行事などのイベント全般","assets/op22.webp"],["choice","選択肢・ドキドキ","選択肢・やきもち・秘密の場面","assets/rin.webp"],["date","デート","デート・お部屋デート","assets/sakura-date.webp"],["sad","悲しい場面","病気・別れの場面","assets/yuki-sick.webp"],["ending","エンディング","卒業・告白の場面","assets/sakura-ending.webp"],["hokkori","ほっこり","ほっこりイベント","assets/akari-smile.webp"],["local","黒羽の出来事","地域イベント","assets/basho-yakata.webp"],["kuhi","句碑めぐり","芭蕉の句碑めぐり","assets/kuhi01.webp"],["story","個別ストーリー","ヒロインの物語（章）","assets/yuki.webp"],["matsuri","夏祭り","夏祭り・花火大会・線香花火","assets/sakura-yukata.webp"],["sports","スポーツ行事","体育祭・球技大会・マラソン","assets/akari-gym.webp"],["culture","文化祭","文化祭と準備・片付け","assets/rin-gyouji.webp"],["sea","海・夏","海の一日","assets/sakura-sea.webp"],["snow","雪・冬","スキー合宿・雪の日","assets/akari-ski.webp"],["sakura","桜","伝説の桜の下で","assets/sakura-shy.webp"],["rain","梅雨・雨","梅雨の図書室","assets/yuki-smile.webp"],["tanabata","七夕","七夕","assets/rin-planet.webp"],["xmas","クリスマス","クリスマス","assets/sakura-winter.webp"],["illumination","イルミネーション","冬のイルミネーション","assets/rin-date.webp"],["newyear","初詣・正月","初詣・合格お守り","assets/yuki-yukata.webp"],["valentine","バレンタイン","バレンタイン・ホワイトデー・チョコ作り","assets/rin-shy.webp"],["halloween","ハロウィン","ハロウィン","assets/op20.webp"],["trip","修学旅行","修学旅行とその準備","assets/op18.webp"],["concert","コンサート","秋の音楽室コンサート","assets/rin-club.webp"],["exam","テスト・受験","期末テスト・勉強会","assets/sakura-gyouji.webp"],["birthday","誕生日","ヒロインの誕生日","assets/akari-date.webp"],["night","夜","夏休みの夜の電話・水族館の夜・プラネタリウム","assets/akari-planet.webp"],["pool","プール","水泳大会・プール","assets/akari-club.webp"],["summer","夏休み","夏休みの計画","assets/op06.webp"],["rooftop","屋上","屋上の伝説・卒業前日の屋上","assets/rin-grad.webp"],["sick","看病","看病の場面","assets/rin-sick.webp"],["phone","電話・メール","電話・メールの場面","assets/akari.webp"],["memory","回想","回想アルバムを開いている時","assets/op21.webp"]];
+const BGM_ALBUM_LIST=[["opening","オープニング","プロローグ","assets/op01.webp"],["title","タイトル","タイトル画面","assets/op10.webp"],["daily","通常（原曲）","本編の通常週（季節で下の4曲に変化）","assets/op16.webp"],["daily_spring","通常・春","春（3〜5月）のメイン画面","assets/sakura-smile.webp"],["daily_summer","通常・夏","夏（6〜8月）のメイン画面","assets/akari-sea.webp"],["daily_autumn","通常・秋","秋（9〜11月）のメイン画面","assets/op08.webp"],["daily_winter","通常・冬","冬（12〜2月）のメイン画面","assets/rin-winter.webp"],["event","イベント","行事などのイベント全般","assets/op22.webp"],["choice","選択肢・ドキドキ","選択肢・やきもち・秘密の場面","assets/rin.webp"],["date","デート","デート・お部屋デート","assets/sakura-date.webp"],["sad","悲しい場面","病気・別れの場面","assets/yuki-sick.webp"],["ending","エンディング","卒業・告白の場面","assets/sakura-ending.webp"],["hokkori","ほっこり","心温まる場面","assets/akari-smile.webp"],["local","黒羽の出来事","地域イベント","assets/basho-yakata.webp"],["kuhi","句碑めぐり","芭蕉の句碑めぐり","assets/kuhi01.webp"],["story","個別ストーリー","ヒロインの物語（章）","assets/yuki.webp"],["matsuri","夏祭り","夏祭り・花火大会・線香花火","assets/sakura-yukata.webp"],["sports","スポーツ行事","体育祭・球技大会・マラソン","assets/akari-gym.webp"],["culture","文化祭","文化祭と準備・片付け","assets/rin-gyouji.webp"],["sea","海・夏","海の一日","assets/sakura-sea.webp"],["snow","雪・冬","スキー合宿・雪の日","assets/akari-ski.webp"],["sakura","桜","伝説の桜の下で","assets/sakura-shy.webp"],["rain","梅雨・雨","梅雨の図書室","assets/yuki-smile.webp"],["tanabata","七夕","七夕","assets/rin-planet.webp"],["xmas","クリスマス","クリスマス","assets/sakura-winter.webp"],["illumination","イルミネーション","冬のイルミネーション","assets/rin-date.webp"],["newyear","初詣・正月","初詣・合格お守り","assets/yuki-yukata.webp"],["valentine","バレンタイン","バレンタイン・ホワイトデー・チョコ作り","assets/rin-shy.webp"],["halloween","ハロウィン","ハロウィン","assets/op20.webp"],["trip","修学旅行","修学旅行とその準備","assets/op18.webp"],["concert","コンサート","秋の音楽室コンサート","assets/rin-club.webp"],["exam","テスト・受験","期末テスト・勉強会","assets/sakura-gyouji.webp"],["birthday","誕生日","ヒロインの誕生日","assets/akari-date.webp"],["night","夜","夏休みの夜の電話・水族館の夜・プラネタリウム","assets/akari-planet.webp"],["pool","プール","水泳大会・プール","assets/akari-club.webp"],["summer","夏休み","夏休みの計画","assets/op06.webp"],["rooftop","屋上","屋上の伝説・卒業前日の屋上","assets/rin-grad.webp"],["sick","看病","看病の場面","assets/rin-sick.webp"],["phone","電話・メール","電話・メールの場面","assets/akari.webp"],["memory","回想","回想アルバムを開いている時","assets/op21.webp"]];
 function bgmStopAll(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}bgmName=null;mp3FilePlaying="";try{adminStopMp3()}catch(e){}if($("album-song-list"))renderSongLibrary()}
 function renderBgmAlbum(){
  const list=$("album-bgm-list");if(!list)return;
@@ -3158,23 +3158,23 @@ function bootLoading(){
  const baseTasks=base.map(imgTask);
  /* v2 fix: オープニング音楽を最優先で「全量」ダウンロードし、終わるまで選択画面を出さない。
     残りの画像は選択画面の後ろで読み込む（第2段階）。 */
+ /* 3.19: 音楽はストリーミング再生に変更。全量ダウンロードせず、再生できる分だけ先読みして選択画面を出す */
  const musicUrl=(typeof adminBgmUrl==="function"&&(adminBgmUrl("opening")||adminBgmUrl("title")))||"bgm/op01.mp3";
  const phase1Units=1+opSrcs.length+base.length;
  let doneUnits=0,musicFrac=0;
  const upd=()=>{const cur=Math.min(phase1Units,doneUnits+musicFrac);const pct=Math.min(100,Math.round(cur/phase1Units*100));const f=$("load-bar-fill"),t=$("load-pct");if(f)f.style.width=pct+"%";if(t)t.textContent=pct+"%（音楽＋基本画像 "+Math.floor(cur)+" / "+phase1Units+"）"};
  const musicTask=(async()=>{
-  try{
-   const r=await fetch(musicUrl);
-   if(!r.ok)throw new Error("http "+r.status);
-   const total=parseInt(r.headers.get("Content-Length")||"0",10);
-   const reader=r.body.getReader();const chunks=[];let got=0;
-   for(;;){const d=await reader.read();if(d.done)break;chunks.push(d.value);got+=d.value.length;if(total>0){musicFrac=Math.min(1,got/total);upd()}}
-   const blob=new Blob(chunks,{type:"audio/mpeg"});
-   window.__MUSIC_SRC_URL=musicUrl;window.__MUSIC_BLOB_URL=URL.createObjectURL(blob);
-  }catch(e){
-   /* file:// 等 fetch できない環境では Audio の先読み完了を待つ（最大60秒） */
-   await withTimeout(new Promise(res=>{const a=new Audio();a.preload="auto";a.oncanplaythrough=()=>res(1);a.onerror=()=>res(0);a.src=musicUrl}),60000);
-  }
+  /* 3.19: 音楽はストリーミング再生。fetchで全量を取らず、Audioタグに直接URLを渡して少しずつ読み込む。
+     再生できる分（canplay）まで先読みしたら選択画面を出す。遅い回線でも15秒で先に進む */
+  window.__MUSIC_SRC_URL=musicUrl;
+  await withTimeout(new Promise(res=>{
+   const a=new Audio();a.preload="auto";
+   const done=()=>res(1);
+   a.addEventListener("canplay",done,{once:true});
+   a.addEventListener("error",done,{once:true});
+   a.addEventListener("progress",()=>{try{if(a.buffered&&a.buffered.length&&a.duration&&isFinite(a.duration)){musicFrac=Math.min(1,a.buffered.end(a.buffered.length-1)/a.duration);upd()}}catch(e){}});
+   a.src=musicUrl;
+  }),15000);
   musicFrac=1;upd();
  })();
  [...opTasks,...baseTasks].forEach(pr=>pr.then(()=>{doneUnits++;upd()}));
