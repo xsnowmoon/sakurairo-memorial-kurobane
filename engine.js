@@ -3696,6 +3696,17 @@ function openCm(){
  box.innerHTML=CM_VIDEOS.map(function(v,i){return '<button type="button" class="btn" data-cm="'+i+'" style="display:block;width:100%;text-align:left;margin:6px 0;min-height:52px">'+v[1]+'<br><span style="font-size:12px;color:var(--muted)">'+v[2]+'</span></button>'}).join("");
  box.querySelectorAll("[data-cm]").forEach(function(b){b.onclick=function(){playCmAt(parseInt(b.getAttribute("data-cm"),10))}});
  $("modal-cm").classList.remove("hidden");
+ /* 3.24: 一覧を開いた時に1本目の動画を裏で読み始める。一覧の1本目をタップしたら、すぐ再生できるようにするため。
+    1本目だけを先読みする（16本全部は通信量が大きいので先読みしない）。再生はしないので、音は鳴らない。
+    先読みは通信を使う。動画を1本も開かずに一覧を閉じた時も、1本目の一部は読み込まれる。 */
+ try{
+  const pv=$("special-video");
+  if(pv&&CM_VIDEOS.length){
+   pv.preload="auto";
+   pv.src="videos/"+CM_VIDEOS[0][0];
+   pv.load();
+  }
+ }catch(e){}
 }
 function playCmAt(i){
  videoDisplay=CM_VIDEOS.map(function(v){return [v[0],"おまけ動画　"+v[1]]});
@@ -3727,7 +3738,11 @@ if($("special-video")){
  sv.addEventListener("loadedmetadata",videoLoadUpdate);
  sv.addEventListener("canplay",videoLoadDone);
  sv.addEventListener("playing",videoLoadDone);
- sv.addEventListener("waiting",function(){if(sv.readyState<3)videoLoadShow()});
+ /* 3.24: 再生が途中で止まった時（waiting）は、バーを 0% に戻さない。
+    止まった時点で届いている分までの読み込み率をそのまま出す（videoLoadUpdate が buffered から計算する）。
+    0% に戻すと、読み込みが進んでいるのに何も届いていないように見えてしまうため。
+    バーは、実際に読み込み待ちの時だけ出す（videoLoadUpdate が表示を出す）。 */
+ sv.addEventListener("waiting",function(){if(sv.readyState<3){$("video-loading").style.display="block";videoLoadUpdate()}});
  const _ps=playSpecial;
  playSpecial=function(file,title,idx){videoLoadShow();_ps(file,title,idx)};
 }
