@@ -3533,6 +3533,7 @@ if(__gv)__gv.addEventListener("change",()=>beep(760,.12));
 setBgmVolume(bgmVolume);
 $("btn-bgm-default").onclick=()=>{resetBgmToDefault()};
 $("adm-bgm-default").onclick=()=>{resetBgmToDefault();openAdmin()};
+$("adm-bgm-recommend").onclick=()=>{applyRecommendedBgm();openAdmin()};
 $("adm-readme-link").onclick=e=>{e.preventDefault();$("modal-admin").classList.add("hidden");showDoc("doc-readme")};
 $("adm-close").onclick=()=>{adminCollectBgm();persistAdmin();$("modal-admin").classList.add("hidden");const cur=bgmName;if(cur){bgmName=null;setBGM(cur)}};
 $("modal-admin").addEventListener("click",e=>{if(e.target.id==="modal-admin")$("adm-close").onclick()});
