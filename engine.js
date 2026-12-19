@@ -510,6 +510,385 @@ function chime(){beep(659,.15);setTimeout(()=>beep(784,.15),110);setTimeout(()=>
 /* ================= BGM（WebAudio・場面ごとに別の作曲） ================= */
 /* 旋律はMIDI番号と長さ（拍数）のペアで記述。各曲は調性・旋律・リズム・伴奏パターンがすべて異なる。 */
 function bgmFreq(m){return 440*Math.pow(2,(m-69)/12)}
+/* ============ 3.25 BGM高音質化：楽器・和音・空間系 ============ */
+/* しくみ：メロディー・ベース・アルペジオの各音を、矩形波・正弦波1本のビープ音ではなく
+   楽器ごとの音色（ピアノ／シンセ／ベース／ドラム／弦／管楽器風／ベル／合唱）で鳴らす。
+   音はすべてマスター・バスに集め、耳に優しいローパスを通して出す。残響（リバーブ）と
+   遅延（ディレイ）へも送り、少しずらした2声の重ね（コーラス感）と左右の定位で
+   ステレオの広がりを出す。メロディーには曲の音階から自動で導いたハモり声と、
+   ベース音から導いた和音パッドを重ねる。MP3の歌（アルバムの75曲・場面の推奨BGM）も
+   同じバスに通して残響をかける。外部ファイルは使わない（残響の響き・ノイズは
+   コード内で生成する）。車やドライブの場面はないので、エンジン音・ドリフト音は入れない。 */
+let bgmGraph=null; /* 音の通り道（バス・残響・遅延）。actxができてから一度だけ作る */
+let bgmMp3Src=null; /* bgmAudioをWeb Audioにつなぐ入口（一度だけ作る） */
+let bgmCounts={note:0,harmony:0,pad:0,choir:0,drum:0}; /* 検証用カウンタ */
+let bgmPadNodes=[]; /* 今鳴っている和音パッドの音量つまみ（次の和音でふわっと消す） */
+let bgmPadRoot=null,bgmPadVowel=0;
+let bgmAmbType="",bgmAmbNodes=null,bgmAmbTimer=null,bgmAmbToken=0,bgmAmbBase=0;
+/* ---- 残響の響き（インパルス応答）をコード内で作る：減衰するノイズ ---- */
+function bgmMakeImpulse(dur,decay){
+ const rate=actx.sampleRate,len=Math.max(1,Math.floor(rate*dur)),buf=actx.createBuffer(2,len,rate);
+ for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);
+  for(let i=0;i<len;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}}
+ return buf;
+}
+/* ---- ドラム・雨・風・波で共用するホワイトノイズ（2秒ループ） ---- */
+function bgmNoiseBuffer(){
+ if(bgmGraph&&bgmGraph.noiseBuf)return bgmGraph.noiseBuf;
+ const rate=actx.sampleRate,len=rate*2,buf=actx.createBuffer(1,len,rate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ return buf;
+}
+/* ---- 音の通り道を作る（初回だけ）。失敗しても元の直結の音に戻る ---- */
+function bgmEnsureGraph(){
+ if(bgmGraph||!actx)return !!bgmGraph;
+ try{
+  const ctx=actx;
+  const master=ctx.createGain(); /* 全音の出口 */
+  const masterFilter=ctx.createBiquadFilter();masterFilter.type="lowpass";masterFilter.frequency.value=15000;masterFilter.Q.value=0.4;
+  masterFilter.connect(ctx.destination);
+  const verb=ctx.createConvolver();verb.buffer=bgmMakeImpulse(1.8,2.6); /* 残響 */
+  const verbGain=ctx.createGain();verbGain.gain.value=0.35;verb.connect(verbGain);verbGain.connect(master);
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.attack.value=0.003;comp.release.value=0.25; /* 音の出っ張りをならす */
+  master.connect(comp);comp.connect(masterFilter);
+  const delay=ctx.createDelay(1.0);delay.delayTime.value=0.27; /* 遅延（ディレイ） */
+  const delayFb=ctx.createGain();delayFb.gain.value=0.32;
+  const delayFilter=ctx.createBiquadFilter();delayFilter.type="lowpass";delayFilter.frequency.value=1800;
+  const delayGain=ctx.createGain();delayGain.gain.value=0.18;
+  delay.connect(delayFb);delayFb.connect(delayFilter);delayFilter.connect(delay);
+  delay.connect(delayGain);delayGain.connect(master);
+  const mp3Gain=ctx.createGain();mp3Gain.connect(master); /* MP3の歌の入口 */
+  function bus(){const g=ctx.createGain();g.connect(master);return g}
+  const melBus=bus(),bassBus=bus(),arpBus=bus(),padBus=bus(),ambBus=bus();
+  function send(src,node,level){const g=ctx.createGain();g.gain.value=level;src.connect(g);g.connect(node);return g}
+  send(melBus,verb,0.5);send(bassBus,verb,0.15);send(arpBus,verb,0.5);send(padBus,verb,0.7);send(ambBus,verb,0.25);
+  send(melBus,delay,0.22);send(mp3Gain,verb,0.18);send(mp3Gain,delay,0.06);
+  bgmGraph={master,masterFilter,verb,verbGain,delay,melBus,bassBus,arpBus,padBus,ambBus,mp3Gain,noiseBuf:bgmNoiseBuffer()};
+  return true;
+ }catch(e){bgmGraph=null;return false}
+}
+/* ---- MP3の歌（bgmAudio）を同じバスに通す。一度だけつなぐ ---- */
+function bgmEnsureMp3Graph(){
+ if(bgmMp3Src||!actx||!bgmGraph)return !!bgmMp3Src;
+ try{bgmMp3Src=actx.createMediaElementSource(bgmAudio);bgmMp3Src.connect(bgmGraph.mp3Gain);return true}
+ catch(e){bgmMp3Src=null;return false}
+}
+/* ---- AudioContextと通り道をまとめて用意する（MP3再生の前にも呼ぶ） ---- */
+function bgmEnsureAudio(){
+ try{
+  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==="suspended")actx.resume();
+  bgmEnsureGraph();bgmEnsureMp3Graph();
+ }catch(e){}
+}
+/* ---- 楽器の音色パレット：波形の重ね方・立ち上がり・こもり具合で作り分ける ---- */
+/* oscsの1件＝[波形, ずらし(セント), 音量, 周波数の倍率] */
+const BGM_VOICES={
+ piano:{oscs:[["triangle",0,1],["sine",0,0.45,2],["sine",0,0.18,3],["sine",0,0.07,4]],attack:0.006,filter:2600}, /* ピアノ：三角波の基音＋倍音、叩いた直後に大きく減衰（フォルマント歌唱デモの伴奏と同じ構成） */
+ synth:{oscs:[["triangle",6,0.9],["triangle",-6,0.9],["sine",0,0.5]],attack:0.06,filter:2600}, /* シンセ：少しずらした2声（コーラス感） */
+ flute:{oscs:[["sine",0,1],["sine",0,0.28,2]],attack:0.09,filter:3200,vibrato:1}, /* 管楽器風：ゆっくり立ち上がり＋ビブラート */
+ strings:{oscs:[["sawtooth",8,0.45],["sawtooth",-8,0.45],["sawtooth",0,0.3]],attack:0.28,filter:1500}, /* 弦：ずらした3本のノコギリ波、こもった音 */
+ bass:{oscs:[["sine",0,1],["triangle",0,0.5]],attack:0.01,filter:900}, /* ベース：低域 */
+ bell:{oscs:[["sine",0,1],["sine",0,0.32,2.76],["sine",0,0.1,5.4]],attack:0.003,filter:5000,ring:1.8} /* ベル：うなり倍音、長く響く */
+};
+/* ---- 1音を楽器の音色で鳴らす。音量つまみを返る（和音パッドの消音用） ---- */
+function bgmVoice(freq,when,dur,presetName,vol,bus,pan){
+ if(!actx||!bgmGraph||!bus)return null;
+ const pr=BGM_VOICES[presetName]||BGM_VOICES.piano;
+ try{
+  const envDur=dur*(pr.ring||1); /* ベルは減衰を長めに取る */
+  const f=actx.createBiquadFilter();f.type="lowpass";f.frequency.value=pr.filter;f.Q.value=0.4;
+  const g=actx.createGain();
+  const atk=Math.min(pr.attack,dur*0.4);
+  g.gain.setValueAtTime(0.0001,when);
+  g.gain.linearRampToValueAtTime(Math.max(0.0002,vol),when+atk); /* なめらかな立ち上がり */
+  g.gain.exponentialRampToValueAtTime(0.0001,when+envDur); /* プチッと切れない減衰 */
+  f.connect(g);
+  let out=g;
+  if(pan&&actx.createStereoPanner){const p=actx.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}
+  out.connect(bus);
+  const stopAt=when+envDur+0.1;
+  let vib=null,vibGain=null;
+  pr.oscs.forEach(function(o){
+   const osc=actx.createOscillator();osc.type=o[0];osc.frequency.value=freq*(o[3]||1);osc.detune.value=o[1]||0;
+   const og=actx.createGain();og.gain.value=o[2];
+   osc.connect(og);og.connect(f);
+   if(pr.vibrato){ /* ビブラート：5.2Hzで音程を少し揺らす */
+    if(!vib){vib=actx.createOscillator();vib.frequency.value=5.2;vibGain=actx.createGain();vibGain.gain.setValueAtTime(0,when);vibGain.gain.linearRampToValueAtTime(7,when+0.18);vib.connect(vibGain);vib.start(when);vib.stop(stopAt)}
+    vibGain.connect(osc.detune);
+   }
+   osc.start(when);osc.stop(stopAt);
+  });
+  bgmCounts.note++;
+  return g;
+ }catch(e){return null}
+}
+/* ---- 曲の使う音階（ピッチクラス集合）をメロディー・ベース・アルペジオから集める ---- */
+function bgmScaleOf(tr){
+ const s=new Set();
+ [tr.melody,tr.bass,tr.arp].forEach(function(line){if(!line)return;line.forEach(function(n){if(n&&n[0])s.add(((n[0]%12)+12)%12)})});
+ const arr=Array.from(s).sort(function(a,b){return a-b});
+ return arr.length?arr:[0,2,4,5,7,9,11];
+}
+/* ---- 12の長調・短調のうち曲の音にいちばん合う調を選び、その7音階を返す ---- */
+/* 使われていない音（例：ト長調のF#）も調の音階に入るので、ハモり・和音が半音ずれない */
+function bgmKeyScale(pcs){
+ let best=null,bestScore=-1e9;
+ for(let tonic=0;tonic<12;tonic++){
+  for(let minor=0;minor<2;minor++){
+   const steps=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+   const scale=steps.map(function(s){return (tonic+s)%12});
+   let score=0;
+   pcs.forEach(function(pc){score+=scale.indexOf(pc)>=0?2:-3});
+   if(pcs.indexOf(tonic)>=0)score+=1; /* 主音が使われていると加点 */
+   if(pcs.indexOf((tonic+7)%12)>=0)score+=1; /* 属音が使われていると加点 */
+   if(score>bestScore){bestScore=score;best=scale}
+  }
+ }
+ return best;
+}
+/* ---- 音階の中で3度下の音を返す。長3度（4半音）・短3度（3半音）のうち音階にある方 ---- */
+function bgmScaleBelow(m,scale){
+ const inScale=function(pc){return scale.indexOf(((pc%12)+12)%12)>=0};
+ if(inScale(m-4))return m-4;
+ if(inScale(m-3))return m-3;
+ return m-4;
+}
+/* ---- ベース音を根音とする3和音。3度は音階に合う長・短3度、5度は完全5度（なければ減・増5度） ---- */
+function bgmScaleChord(root,scale){
+ const inScale=function(pc){return scale.indexOf(((pc%12)+12)%12)>=0};
+ const third=inScale(root+4)?root+4:(inScale(root+3)?root+3:root+4);
+ let fifth=root+7;
+ if(!inScale(root+7)){if(inScale(root+6))fifth=root+6;else if(inScale(root+8))fifth=root+8}
+ return [root,third,fifth];
+}
+/* ---- 曲ごとの編成：メロディーの楽器・和音パッドの楽器・アルペジオの楽器・ドラム・合唱 ---- */
+const BGM_ARRANGE={
+ opening:{mel:"piano",pad:"strings",arp:"bell"},
+ title:{mel:"piano",pad:"strings",arp:"bell"},
+ daily:{mel:"flute",pad:"strings",arp:"synth"},
+ daily_spring:{mel:"piano",pad:"strings",arp:"bell"},
+ daily_summer:{mel:"synth",pad:"strings",arp:"synth",drums:"light"},
+ daily_autumn:{mel:"flute",pad:"strings",arp:"synth"},
+ daily_winter:{mel:"piano",pad:"strings",arp:"bell"},
+ event:{mel:"synth",pad:"strings",arp:"synth",drums:"light"},
+ choice:{mel:"synth",pad:"strings",arp:"synth"},
+ date:{mel:"strings",pad:"strings",arp:"piano"},
+ sad:{mel:"strings",pad:"strings",arp:"synth",choir:1},
+ ending:{mel:"piano",pad:"strings",arp:"bell",choir:1},
+ hokkori:{mel:"piano",pad:"strings",arp:"bell"},
+ local:{mel:"flute",pad:"strings",arp:"synth"},
+ kuhi:{mel:"flute",pad:"strings",arp:"synth",choir:1},
+ story:{mel:"piano",pad:"strings",arp:"bell"},
+ matsuri:{mel:"synth",pad:"strings",arp:"synth",drums:"matsuri"},
+ sports:{mel:"synth",pad:"strings",arp:"synth",drums:"march"},
+ culture:{mel:"piano",pad:"strings",arp:"bell",drums:"light"},
+ sea:{mel:"flute",pad:"strings",arp:"synth"},
+ snow:{mel:"bell",pad:"strings",arp:"bell"},
+ sakura:{mel:"piano",pad:"strings",arp:"bell"},
+ rain:{mel:"piano",pad:"strings",arp:"bell"},
+ tanabata:{mel:"bell",pad:"strings",arp:"bell"},
+ xmas:{mel:"bell",pad:"strings",arp:"bell"},
+ illumination:{mel:"bell",pad:"strings",arp:"bell"},
+ newyear:{mel:"flute",pad:"strings",arp:"bell"},
+ valentine:{mel:"piano",pad:"strings",arp:"bell"},
+ halloween:{mel:"synth",pad:"strings",arp:"synth"},
+ trip:{mel:"piano",pad:"strings",arp:"bell",drums:"light"},
+ concert:{mel:"piano",pad:"strings",arp:"bell"},
+ exam:{mel:"synth",pad:"strings",arp:"synth"},
+ birthday:{mel:"piano",pad:"strings",arp:"bell"},
+ night:{mel:"flute",pad:"strings",arp:"synth"},
+ pool:{mel:"synth",pad:"strings",arp:"synth",drums:"light"},
+ summer:{mel:"piano",pad:"strings",arp:"bell",drums:"light"},
+ rooftop:{mel:"piano",pad:"strings",arp:"bell"},
+ sick:{mel:"strings",pad:"strings",arp:"synth",choir:1},
+ phone:{mel:"synth",pad:"strings",arp:"synth"},
+ memory:{mel:"piano",pad:"strings",arp:"bell",choir:1},
+ _def:{mel:"piano",pad:"strings",arp:"bell"}
+};
+/* ---- ドラムのパターン（8ステップ＝1小節）。曲の雰囲気に合うものだけ使う ---- */
+const BGM_DRUM_PATTERNS={
+ light:{kick:[0,4],snare:[],hat:[0,1,2,3,4,5,6,7]},
+ matsuri:{kick:[0,3,4,6],snare:[],hat:[0,2,4,6]},
+ march:{kick:[0,4],snare:[2,6],hat:[0,1,2,3,4,5,6,7]}
+};
+function bgmDrumKick(when,vol){ /* キック：サイン波の音程を下げてドンと鳴らす */
+ if(!actx||!bgmGraph)return;
+ try{const o=actx.createOscillator(),g=actx.createGain();
+  o.type="sine";o.frequency.setValueAtTime(150,when);o.frequency.exponentialRampToValueAtTime(46,when+0.12);
+  g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(0.0001,when+0.16);
+  o.connect(g);g.connect(bgmGraph.bassBus);o.start(when);o.stop(when+0.2);bgmCounts.drum++;
+ }catch(e){}
+}
+function bgmDrumHat(when,vol){ /* ハイハット：高音だけ通したノイズの短い音 */
+ if(!actx||!bgmGraph)return;
+ try{const s=actx.createBufferSource();s.buffer=bgmGraph.noiseBuf;s.loop=true;
+  const f=actx.createBiquadFilter();f.type="highpass";f.frequency.value=7500;
+  const g=actx.createGain();g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(0.0001,when+0.05);
+  s.connect(f);f.connect(g);g.connect(bgmGraph.arpBus);s.start(when);s.stop(when+0.08);bgmCounts.drum++;
+ }catch(e){}
+}
+function bgmDrumSnare(when,vol){ /* スネア：ノイズ＋190Hzの音の短い音 */
+ if(!actx||!bgmGraph)return;
+ try{const s=actx.createBufferSource();s.buffer=bgmGraph.noiseBuf;s.loop=true;
+  const f=actx.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;f.Q.value=1;
+  const g=actx.createGain();g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(0.0001,when+0.12);
+  s.connect(f);f.connect(g);g.connect(bgmGraph.arpBus);s.start(when);s.stop(when+0.15);
+  const o=actx.createOscillator(),g2=actx.createGain();o.type="triangle";o.frequency.value=190;
+  g2.gain.setValueAtTime(vol*0.5,when);g2.gain.exponentialRampToValueAtTime(0.0001,when+0.1);
+  o.connect(g2);g2.connect(bgmGraph.arpBus);o.start(when);o.stop(when+0.12);bgmCounts.drum++;
+ }catch(e){}
+}
+/* ---- 合唱風パッド：フォルマント合成。母音のフォルマント表と声の作りは、フォルマント歌唱デモ「きらきら星」の FORMANTS・singNote を手本にしている ---- */
+/* 母音の共鳴（F1・F2・F3）とその強さ。声帯音源はノコギリ波＋少しの矩形波。セリフの声ではなく、ハミング風・合唱風の背景音 */
+const BGM_FORMANTS={
+ a:{f:[800,1200,2800],g:[1.0,0.55,0.22]},
+ i:{f:[300,2300,3000],g:[0.75,0.65,0.30]},
+ u:{f:[350,900,2400],g:[0.85,0.45,0.18]},
+ e:{f:[500,1900,2600],g:[0.90,0.60,0.26]},
+ o:{f:[450,850,2600],g:[0.95,0.50,0.20]}
+};
+const BGM_CHOIR_VOWELS=["a","o","u","e","i"]; /* 和音が変わるたびに母音をゆっくり巡らせる */
+function bgmChoirNote(freq,when,dur,vol,vowel){
+ if(!actx||!bgmGraph)return null;
+ try{
+  const F=BGM_FORMANTS[vowel]||BGM_FORMANTS.a;
+  /* 声帯音源：ノコギリ波（主）＋矩形波（少し）。音程は少し下から滑らせて入る */
+  const o=actx.createOscillator();o.type="sawtooth";
+  o.frequency.setValueAtTime(freq*0.985,when);
+  o.frequency.exponentialRampToValueAtTime(freq,when+Math.min(0.09,dur*0.3));
+  const o2=actx.createOscillator();o2.type="square";
+  o2.frequency.setValueAtTime(freq*0.985,when);
+  o2.frequency.exponentialRampToValueAtTime(freq,when+Math.min(0.09,dur*0.3));
+  /* ビブラート：5.4Hz、音程の0.6%の深さでゆっくり入る */
+  const vib=actx.createOscillator();vib.frequency.value=5.4;
+  const vibGain=actx.createGain();
+  vibGain.gain.setValueAtTime(0,when);
+  vibGain.gain.linearRampToValueAtTime(freq*0.006,when+Math.min(0.35,dur*0.7));
+  vib.connect(vibGain);vibGain.connect(o.frequency);vibGain.connect(o2.frequency);
+  const srcGain=actx.createGain();srcGain.gain.value=0.5;
+  const srcGain2=actx.createGain();srcGain2.gain.value=0.10;
+  const lp=actx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=4200;lp.Q.value=0.4;
+  o.connect(srcGain);o2.connect(srcGain2);
+  srcGain.connect(lp);srcGain2.connect(lp);
+  /* フォルマント（F1・F2・F3の並列バンドパス） */
+  const g=actx.createGain();
+  const rel=Math.min(0.14,dur*0.35);
+  g.gain.setValueAtTime(0,when);
+  g.gain.linearRampToValueAtTime(vol,when+0.05);
+  g.gain.setValueAtTime(vol,Math.max(when+0.05,when+dur-rel));
+  g.gain.linearRampToValueAtTime(0.0001,when+dur);
+  for(let i=0;i<3;i++){
+   const bp=actx.createBiquadFilter();bp.type="bandpass";
+   bp.frequency.value=F.f[i];bp.Q.value=(i===0?7:9);
+   const fg=actx.createGain();fg.gain.value=F.g[i]*1.6;
+   lp.connect(bp);bp.connect(fg);fg.connect(g);
+  }
+  /* 息のノイズを薄く（F2の帯域） */
+  const breath=actx.createBufferSource();breath.buffer=bgmGraph.noiseBuf;breath.loop=true;
+  const bf=actx.createBiquadFilter();bf.type="bandpass";bf.frequency.value=F.f[1];bf.Q.value=1.5;
+  const bg=actx.createGain();bg.gain.value=Math.max(0.0005,vol*0.02);
+  breath.connect(bf);bf.connect(bg);bg.connect(g);
+  g.connect(bgmGraph.padBus);
+  const stopAt=when+dur+0.05;
+  o.start(when);o2.start(when);vib.start(when);breath.start(when);
+  o.stop(stopAt);o2.stop(stopAt);vib.stop(stopAt);breath.stop(stopAt);
+  bgmCounts.choir++;
+  return g;
+ }catch(e){return null}
+}
+/* ---- 和音パッド：ベース音が変わるたびに3和音を鳴らす。前のパッドはふわっと消す ---- */
+function bgmPadClear(){
+ const nodes=bgmPadNodes;bgmPadNodes=[];bgmPadRoot=null;
+ if(!actx)return;
+ nodes.forEach(function(g){try{g.gain.setTargetAtTime(0.0001,actx.currentTime,0.12)}catch(e){}});
+}
+function bgmPadChord(tr,rootMidi,now,unit){
+ bgmPadClear();
+ const chord=bgmScaleChord(rootMidi,tr._scale||[0,2,4,5,7,9,11]);
+ let steps=24;
+ for(let i=1;i<=24;i++){const n=tr._bas[(bgmStep+i)%tr._bas.length];if(n&&n.m){steps=i;break}}
+ const dur=Math.min(6,Math.max(1.2,steps*unit));
+ const ar=BGM_ARRANGE[bgmName]||BGM_ARRANGE._def;
+ const volF=Math.min(2,bgmVolume/0.5);
+ chord.forEach(function(m,idx){
+  const g=bgmVoice(bgmFreq(m),now,dur,ar.pad,0.012*volF,bgmGraph.padBus,idx===0?0:(idx===1?-0.25:0.25));
+  if(g)bgmPadNodes.push(g);
+  if(ar.choir){ /* 合唱風の背景：母音をあ・お・う・え・いとゆっくり巡らせる */
+   const cg=bgmChoirNote(bgmFreq(m),now,dur,0.005*volF,BGM_CHOIR_VOWELS[bgmPadVowel++%BGM_CHOIR_VOWELS.length]);
+   if(cg)bgmPadNodes.push(cg);
+  }
+ });
+ bgmCounts.pad++;
+}
+/* ---- 環境音：場面に合わせた風・雨・波・鳥の声。BGMの邪魔にならない小さな音量で ---- */
+const BGM_AMBIENCE={rain:"rain",sea:"waves",snow:"wind",sakura:"birds",daily_spring:"birds",local:"birds",kuhi:"birds",daily_summer:"birds",summer:"birds",daily_winter:"wind",night:"wind",rooftop:"wind"};
+function bgmAmbLevel(){return Math.min(1.5,bgmVolume/0.5)} /* 音量つまみに連動 */
+function bgmAmbienceSet(name){
+ const type=(soundOn&&!bgmBlocked&&name)?(BGM_AMBIENCE[name]||""):"";
+ if(type===bgmAmbType)return;
+ bgmAmbienceStop();
+ if(!type)return;
+ try{
+  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==="suspended")actx.resume();
+  bgmEnsureGraph();if(!bgmGraph)return;
+  const nodes={type:type};
+  const base={rain:0.05,waves:0.045,wind:0.028,birds:0.02}[type]||0.03;
+  bgmAmbBase=base;
+  const src=actx.createBufferSource();src.buffer=bgmGraph.noiseBuf;src.loop=true;
+  const g=actx.createGain();g.gain.value=base*bgmAmbLevel();
+  nodes.gain=g;nodes.src=src;
+  if(type==="rain"){const f=actx.createBiquadFilter();f.type="lowpass";f.frequency.value=1400;src.connect(f);f.connect(g)}
+  else if(type==="waves"){ /* 波：低いノイズをゆっくりうねらせる */
+   const f=actx.createBiquadFilter();f.type="lowpass";f.frequency.value=480;
+   const lfo=actx.createOscillator();lfo.frequency.value=0.09;const lg=actx.createGain();lg.gain.value=base*0.55*bgmAmbLevel();lfo.connect(lg);lg.connect(g.gain);
+   src.connect(f);f.connect(g);lfo.start();nodes.lfo=lfo;nodes.lfoGain=lg;
+  }
+  else if(type==="wind"){ /* 風：帯域ノイズをゆっくりうねらせる */
+   const f=actx.createBiquadFilter();f.type="bandpass";f.frequency.value=380;f.Q.value=0.6;
+   const lfo=actx.createOscillator();lfo.frequency.value=0.06;const lg=actx.createGain();lg.gain.value=base*0.5*bgmAmbLevel();lfo.connect(lg);lg.connect(g.gain);
+   src.connect(f);f.connect(g);lfo.start();nodes.lfo=lfo;nodes.lfoGain=lg;
+  }
+  else if(type==="birds"){ /* 鳥の声＋軽い風 */
+   const f=actx.createBiquadFilter();f.type="bandpass";f.frequency.value=500;f.Q.value=0.5;
+   src.connect(f);f.connect(g);
+   const tk=++bgmAmbToken;
+   const chirp=function(){if(tk!==bgmAmbToken||bgmAmbType!=="birds")return;
+    bgmBirdChirp();bgmAmbTimer=setTimeout(chirp,2200+Math.random()*3800)};
+   bgmAmbTimer=setTimeout(chirp,600+Math.random()*1500);
+  }
+  g.connect(bgmGraph.ambBus);
+  src.start();
+  bgmAmbNodes=nodes;bgmAmbType=type;
+ }catch(e){bgmAmbienceStop()}
+}
+function bgmBirdChirp(){ /* 鳥の声風：短いサイン音のさえずり（2〜4声） */
+ if(!actx||!bgmGraph)return;
+ try{const now=actx.currentTime+0.05,base=2800+Math.random()*1400,n=2+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){const t=now+i*0.09,f0=base*(1+(Math.random()-0.5)*0.25);
+   const o=actx.createOscillator(),g=actx.createGain();o.type="sine";
+   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*1.25,t+0.07);
+   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.014*bgmAmbLevel(),t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.085);
+   o.connect(g);g.connect(bgmGraph.ambBus);o.start(t);o.stop(t+0.1)}
+ }catch(e){}
+}
+function bgmAmbienceStop(){
+ bgmAmbToken++;
+ if(bgmAmbTimer){clearTimeout(bgmAmbTimer);bgmAmbTimer=null}
+ const n=bgmAmbNodes;bgmAmbNodes=null;bgmAmbType="";
+ if(!n)return;
+ try{if(n.src)n.src.stop()}catch(e){}
+ try{if(n.lfo)n.lfo.stop()}catch(e){}
+ try{if(n.gain)n.gain.disconnect()}catch(e){}
+}
+function bgmAmbienceUpdateVolume(){
+ if(bgmAmbNodes&&bgmAmbNodes.gain&&actx){
+  try{bgmAmbNodes.gain.gain.setTargetAtTime(bgmAmbBase*bgmAmbLevel(),actx.currentTime,0.2)}catch(e){}
+  try{if(bgmAmbNodes.lfoGain)bgmAmbNodes.lfoGain.gain.setTargetAtTime(bgmAmbBase*0.55*bgmAmbLevel(),actx.currentTime,0.2)}catch(e){}
+ }
+}
+
 const BGM_TRACKS={
  /* オープニング：ハ長調。ド→ミ→ソ→高いドへ跳び上がる印象的なフック、明るいアルペジオ伴奏 */
  opening:{step:195,wave:"triangle",vol:0.055,legato:0.9,bassWave:"triangle",bassVol:0.05,arpWave:"square",arpVol:0.016,
@@ -709,7 +1088,7 @@ const BGM_TRACKS={
   arp:[[72,2],[77,2],[81,2],[77,2],[70,2],[74,2],[77,2],[74,2]]}
 };
 function bgmExpand(line){const out=[];if(!line)return out;for(let i=0;i<line.length;i++){out.push({m:line[i][0],l:line[i][1]});for(let j=1;j<line[i][1];j++)out.push(null)}return out}
-Object.keys(BGM_TRACKS).forEach(function(k){const tr=BGM_TRACKS[k];tr._mel=bgmExpand(tr.melody);tr._bas=bgmExpand(tr.bass);tr._arp=bgmExpand(tr.arp)});
+Object.keys(BGM_TRACKS).forEach(function(k){const tr=BGM_TRACKS[k];tr._mel=bgmExpand(tr.melody);tr._bas=bgmExpand(tr.bass);tr._arp=bgmExpand(tr.arp);tr._scale=bgmKeyScale(bgmScaleOf(tr))}); /* 3.25: ハモり・和音用に曲の調（7音階）を自動判定する */
 function bgmForNovel(tag){const t=tag||"";if(t.indexOf("ほっこり")>=0)return "hokkori";if(t.indexOf("句碑")>=0)return "kuhi";if(t.indexOf("黒羽の出来事")>=0)return "local";if(t.indexOf("の物語")>=0)return "story";if(t.indexOf("プロローグ")>=0)return "opening";if(t.indexOf("寝込")>=0||t.indexOf("見舞い")>=0||t.indexOf("ケンカ")>=0||t.indexOf("病気")>=0||t.indexOf("断念")>=0||t.indexOf("別れ")>=0)return "sad";if(t.indexOf("卒業")>=0||t.indexOf("告白")>=0)return "ending";if(t.indexOf("屋上")>=0&&t.indexOf("告白")<0)return "rooftop";if(t.indexOf("看病")>=0)return "sick";if(t.indexOf("電話")>=0||t.indexOf("メール")>=0)return "phone";if(t.indexOf("デート")>=0||t.indexOf("お部屋")>=0)return "date";if(t.indexOf("やきもち")>=0||t.indexOf("誤解")>=0||t.indexOf("ライバル")>=0||t.indexOf("秘密")>=0)return "choice";if(t.indexOf("夏祭り")>=0||t.indexOf("花火")>=0)return "matsuri";if(t.indexOf("体育祭")>=0||t.indexOf("球技")>=0||t.indexOf("マラソン")>=0)return "sports";if(t.indexOf("文化祭")>=0)return "culture";if(t.indexOf("スキー")>=0||t.indexOf("雪の日")>=0)return "snow";if(t.indexOf("海の一日")>=0)return "sea";if(t.indexOf("水泳")>=0||t.indexOf("プール")>=0)return "pool";if(t.indexOf("クリスマス")>=0)return "xmas";if(t.indexOf("イルミネーション")>=0)return "illumination";if(t.indexOf("初詣")>=0||t.indexOf("合格お守り")>=0)return "newyear";if(t.indexOf("バレンタイン")>=0||t.indexOf("ホワイトデー")>=0||t.indexOf("チョコ")>=0)return "valentine";if(t.indexOf("ハロウィン")>=0)return "halloween";if(t.indexOf("七夕")>=0)return "tanabata";if(t.indexOf("修学旅行")>=0)return "trip";if(t.indexOf("コンサート")>=0)return "concert";if(t.indexOf("期末")>=0||t.indexOf("テスト")>=0||t.indexOf("勉強会")>=0)return "exam";if(t.indexOf("誕生日")>=0)return "birthday";if(t.indexOf("プラネタリウム")>=0||t.indexOf("天文館")>=0||t.indexOf("水族館")>=0||t.indexOf("夜の電話")>=0)return "night";if(t.indexOf("夏休み")>=0)return "summer";if(t.indexOf("桜の下")>=0)return "sakura";if(t.indexOf("梅雨")>=0)return "rain";return "event"}
 let bgmName=null,bgmStep=0,bgmTimer=null;
 let bgmVolume=0.5;try{const __v=lsGet("sakura-memorial-vol-v1");if(typeof __v==="number"&&__v>=0&&__v<=1)bgmVolume=__v}catch(e){}
@@ -717,7 +1096,7 @@ let bgmVolume=0.5;try{const __v=lsGet("sakura-memorial-vol-v1");if(typeof __v===
 let bgmBlocked=false;
 const BGM_OWNER_KEY="sakura-memorial-bgm-owner";
 const TAB_ID=Math.random().toString(36).slice(2)+Date.now().toString(36);
-function bgmHardPause(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}if(typeof adminStopMp3==="function")adminStopMp3()}
+function bgmHardPause(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}bgmAmbienceStop();if(typeof adminStopMp3==="function")adminStopMp3()}
 function bgmResume(){if(!soundOn||!bgmName||document.hidden)return;if(typeof mp3FilePlaying!=="undefined"&&mp3FilePlaying)return;const cur=bgmName;bgmName=null;setBGM(cur)}
 function bgmOwnerRead(){try{return JSON.parse(localStorage.getItem(BGM_OWNER_KEY)||"null")}catch(e){return null}}
 function bgmOwnerTick(){
@@ -730,12 +1109,18 @@ setInterval(bgmOwnerTick,1000);
 document.addEventListener("visibilitychange",bgmOwnerTick);
 window.addEventListener("beforeunload",()=>{const o=bgmOwnerRead();if(o&&o.id===TAB_ID){try{localStorage.removeItem(BGM_OWNER_KEY)}catch(e){}}});
 function bgmNote(freq,when,dur,type,vol){
- const o=actx.createOscillator(),g=actx.createGain();
- o.type=type;o.frequency.value=freq;
- g.gain.setValueAtTime(0.0001,when);
- g.gain.exponentialRampToValueAtTime(vol*(bgmVolume/0.5),when+0.03);
- g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
- o.connect(g);g.connect(actx.destination);o.start(when);o.stop(when+dur+0.05);
+ /* 旧来の1音関数（互換用）。波形名から楽器プリセットへ読み替える */
+ bgmEnsureGraph();
+ const preset=(type==="square")?"synth":(type==="triangle")?"piano":"flute";
+ if(bgmGraph)return bgmVoice(freq,when,dur,preset,vol*Math.min(2,bgmVolume/0.5),bgmGraph.melBus,0);
+ if(!actx)return;
+ try{const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type||"sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,when);
+  g.gain.exponentialRampToValueAtTime(vol*(bgmVolume/0.5),when+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+  o.connect(g);g.connect(actx.destination);o.start(when);o.stop(when+dur+0.05);
+ }catch(e){}
 }
 function bgmTick(){
  if(!soundOn||!bgmName||!actx)return;
@@ -743,12 +1128,30 @@ function bgmTick(){
  if(bgmAudio&&bgmAudio.dataset&&bgmAudio.dataset.track)return; /* MP3再生中はシンセを鳴らさない */
  if(typeof adminBgmUrl==="function"&&adminBgmUrl(bgmName))return;
  const tr=BGM_TRACKS[bgmName];if(!tr)return;
+ bgmEnsureGraph();if(!bgmGraph)return; /* 通り道が作れない時は鳴らさない（無音で進む） */
  const now=actx.currentTime+0.06, unit=tr.step/1000;
+ const ar=BGM_ARRANGE[bgmName]||BGM_ARRANGE._def;
+ const volF=Math.min(2,bgmVolume/0.5);
  const mel=tr._mel[bgmStep%tr._mel.length];
- if(mel&&mel.m)bgmNote(bgmFreq(mel.m),now,unit*mel.l*(tr.legato||0.92),tr.wave,tr.vol);
+ if(mel&&mel.m){ /* メロディー＋音階から導いたハモり声（右寄り・小さめ） */
+  const f=bgmFreq(mel.m),dur=unit*mel.l*(tr.legato||0.92);
+  bgmVoice(f,now,dur,ar.mel,tr.vol*volF,bgmGraph.melBus,0);
+  const hm=bgmScaleBelow(mel.m,tr._scale||[0,2,4,5,7,9,11]);
+  bgmVoice(bgmFreq(hm),now,dur,ar.mel,tr.vol*0.30*volF,bgmGraph.melBus,0.15);
+  bgmCounts.harmony++;
+ }
  const bas=tr._bas[bgmStep%tr._bas.length];
- if(bas&&bas.m)bgmNote(bgmFreq(bas.m),now,unit*bas.l*0.95,tr.bassWave||"sine",tr.bassVol||0.045);
- if(tr._arp.length){const a=tr._arp[bgmStep%tr._arp.length];if(a&&a.m)bgmNote(bgmFreq(a.m),now,unit*a.l*0.9,tr.arpWave||"sine",tr.arpVol||0.02)}
+ if(bas&&bas.m){
+  bgmVoice(bgmFreq(bas.m),now,unit*bas.l*0.95,"bass",(tr.bassVol||0.045)*volF,bgmGraph.bassBus,0);
+  if(bgmPadRoot!==bas.m){bgmPadRoot=bas.m;bgmPadChord(tr,bas.m,now,unit)} /* ベースが変わったら和音パッドも変える */
+ }
+ if(tr._arp.length){const a=tr._arp[bgmStep%tr._arp.length];if(a&&a.m)bgmVoice(bgmFreq(a.m),now,unit*a.l*0.9,ar.arp,(tr.arpVol||0.02)*volF,bgmGraph.arpBus,-0.2)}
+ const dp=ar.drums?BGM_DRUM_PATTERNS[ar.drums]:null; /* 曲に合う時だけドラム */
+ if(dp){const st=bgmStep%8;
+  if(dp.kick.indexOf(st)>=0)bgmDrumKick(now,0.05*volF);
+  if(dp.snare.indexOf(st)>=0)bgmDrumSnare(now,0.035*volF);
+  if(dp.hat.indexOf(st)>=0)bgmDrumHat(now,0.012*volF);
+ }
  bgmStep++;
  bgmTimer=setTimeout(bgmTick,tr.step);
 }
@@ -758,22 +1161,25 @@ function setBGM(name){
  if(bgmName===name)return;
  bgmName=name;bgmStep=0;
  if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}
- if(!soundOn||!name)return;
- if(bgmBlocked)return;
+ bgmPadClear(); /* 前の曲の和音パッドを消す */
+ if(!soundOn||!name){bgmAmbienceStop();return}
+ if(bgmBlocked){bgmAmbienceStop();return}
  markBgmHeard(name);
+ bgmAmbienceSet(name); /* 場面に合う環境音（雨・波・風・鳥の声）を始める */
  if(name.indexOf("daily_")===0&&typeof S!=="undefined"&&S&&typeof ADMIN!=="undefined"&&ADMIN.bgmMode!=="light"){const __slot=seasonSlotFile(name);if(__slot&&!bgmFailedUrls.has(__slot)){trySeasonSlot(__slot,name);return}} /* 2.57: コマンド画面は年×季節の専用曲スロットを最優先 */
  if(adminBgmUrl(name)){adminPlayMp3(name);return}
  adminStopMp3();bgmAudio.dataset.track="";mp3FilePlaying="";
  try{
   actx=actx||new (window.AudioContext||window.webkitAudioContext)();
   if(actx.state==="suspended")actx.resume();
+  bgmEnsureGraph();bgmEnsureMp3Graph(); /* 3.25: シンセもMP3も新しい音の通り道に通す */
   bgmTimer=setTimeout(bgmTick,60);
  }catch(e){}
 }
 document.addEventListener("pointerdown",function(){
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
  if(!soundOn)return;
- /* v2 fix: MP3再生中にタップしても合成BGM（ビープ音）を重ねない */
+ /* v2 fix: MP3再生中にタップしても合成BGMを重ねない */
  if(openingActive)return; /* オープニング中はMP3再生中 */
  if(bgmAudio&&bgmAudio.dataset&&bgmAudio.dataset.track)return; /* MP3再生中 */
  if(bgmName&&adminBgmUrl(bgmName))return; /* MP3指定のある曲はシンセを起動しない */
@@ -786,6 +1192,16 @@ function bgmForScreen(id){
  if(id==="screen-pilgrim"){playMp3File("bgm/song04.mp3","title");bgmName=null;return}
  if(id!=="screen-novel")setBGM(id==="screen-game"?"daily":id==="screen-ending"?"ending":id==="screen-album"?"memory":"title");
 }
+/* 3.25 検証用フック（ゲームの動作には影響しない。ヘッドレスでの確認用） */
+window.__sakumemoBgm={
+ version:"3.25",
+ tracks:function(){return Object.keys(BGM_TRACKS)},
+ state:function(){return {name:bgmName,step:bgmStep,hasCtx:!!actx,ctxState:actx?actx.state:"none",graph:!!bgmGraph,reverb:!!(bgmGraph&&bgmGraph.verb),mp3Routed:!!bgmMp3Src,ambience:bgmAmbType,counts:{note:bgmCounts.note,harmony:bgmCounts.harmony,pad:bgmCounts.pad,choir:bgmCounts.choir,drum:bgmCounts.drum}}},
+ play:function(n){setBGM(n)},
+ playFile:function(u,f){return playMp3File(u,f)},
+ stop:function(){bgmStopAll()},
+ volume:function(v){setBgmVolume(v)}
+};
 function show(id){const __pg=$("page-no-badge");if(__pg&&id!=="screen-game"&&id!=="screen-novel")__pg.classList.add("hidden");const __rs=$("btn-resume");if(__rs)__rs.classList.toggle("hidden",!(id==="screen-title"&&S));["screen-loading","screen-opening","screen-title","screen-novel","screen-name","screen-game","screen-ending","screen-album","screen-pilgrim"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo({top:0});bgmForScreen(id)}
 /* petals */
 (function(){const w=$("petals");for(let i=0;i<14;i++){const p=document.createElement("div");p.className="petal";const s=rnd(9,17);p.style.width=s+"px";p.style.height=s+"px";p.style.left=(Math.random()*100)+"%";p.style.animationDuration=(9+Math.random()*10)+"s";p.style.animationDelay=(-Math.random()*14)+"s";w.appendChild(p)}})();
@@ -2951,7 +3367,7 @@ function migrateBgmPaths(){if(!ADMIN.bgm)return;let changed=false;Object.keys(AD
 function adminStopMp3(){try{bgmAudio.pause()}catch(e){}}
 const RECOMMENDED_BGM={opening:"bgm/op01.mp3",title:"bgm/op01.mp3",ending:"bgm/ed01.mp3",trip:"bgm/song01.mp3",date:"bgm/song09.mp3",choice:"bgm/song18.mp3",phone:"bgm/song10.mp3",memory:"bgm/song03.mp3",sakura:"bgm/op02.mp3",tanabata:"bgm/song17.mp3",hokkori:"bgm/song19.mp3",night:"bgm/song20.mp3",story:"bgm/song21.mp3",sad:"bgm/song22.mp3",snow:"bgm/song23.mp3",daily_winter:"bgm/song23.mp3",rooftop:"bgm/song24.mp3",culture:"bgm/song25.mp3",daily_spring:"bgm/song32.mp3",daily_summer:"bgm/song26.mp3",daily_autumn:"bgm/song31.mp3",rain:"bgm/song33.mp3",birthday:"bgm/song34.mp3",exam:"bgm/song35.mp3",local:"bgm/song38.mp3",kuhi:"bgm/song15.mp3",matsuri:"bgm/song27.mp3",newyear:"bgm/song29.mp3",xmas:"bgm/song08.mp3",illumination:"bgm/song07.mp3",sick:"bgm/cafe13.mp3",valentine:"bgm/cafe10.mp3",halloween:"bgm/cafe16.mp3",concert:"bgm/cafe02.mp3",sea:"bgm/cafe29.mp3",pool:"bgm/cafe21.mp3",summer:"bgm/cafe22.mp3",sports:"bgm/cafe07.mp3"}; /* v2: BGM wa bgm folder no soutai pass de shitei (full URL demo ka. sono mama audio no src ni hairu) */
 function refreshBgmNow(){adminStopMp3();bgmAudio.dataset.track="";const cur=bgmName;bgmName=null;if(cur)setBGM(cur)}
-function setBgmVolume(v){bgmVolume=Math.min(1,Math.max(0,+v||0));try{bgmAudio.volume=bgmVolume}catch(e){}lsSet("sakura-memorial-vol-v1",bgmVolume);const pct=Math.round(bgmVolume*100)+"%";const l=$("vol-label");if(l)l.textContent=pct;const s1=$("vol-slider");if(s1)s1.value=Math.round(bgmVolume*100);const s2=$("set-vol-range");if(s2)s2.value=Math.round(bgmVolume*100);const gv=$("set-vol-val");if(gv)gv.textContent=pct}
+function setBgmVolume(v){bgmVolume=Math.min(1,Math.max(0,+v||0));try{bgmAudio.volume=bgmVolume}catch(e){}bgmAmbienceUpdateVolume();lsSet("sakura-memorial-vol-v1",bgmVolume);const pct=Math.round(bgmVolume*100)+"%";const l=$("vol-label");if(l)l.textContent=pct;const s1=$("vol-slider");if(s1)s1.value=Math.round(bgmVolume*100);const s2=$("set-vol-range");if(s2)s2.value=Math.round(bgmVolume*100);const gv=$("set-vol-val");if(gv)gv.textContent=pct}
 function applyBgmSettings(){adminCollectBgm();persistAdmin();refreshBgmNow();toast("BGM設定を反映しました")}
 function applyRecommendedBgm(){ADMIN.bgmMode="rec";Object.keys(BGM_LABELS).forEach(k=>{ADMIN.bgm[k]=""});Object.keys(RECOMMENDED_BGM).forEach(k=>{ADMIN.bgm[k]=RECOMMENDED_BGM[k]});persistAdmin();refreshBgmNow();refreshBgmModeUI();toast("推奨BGMを設定しました（全場面に歌を割り当てました）")}
 function setBgmMode(m){ADMIN.bgmMode=(m==="light")?"light":"rec";persistAdmin();refreshBgmNow();refreshBgmModeUI();toast(ADMIN.bgmMode==="light"?"🎹 シンセBGM（軽量）に切り替えました。曲ファイルは読み込みません":"🎵 推奨BGM（標準）に切り替えました")} /* 2.57 */
@@ -2962,6 +3378,7 @@ function adminPlayMp3(name){
  const u=adminBgmUrl(name);if(!u)return false;
  if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}
  try{
+  bgmEnsureAudio(); /* 3.25: MP3も新しい音の通り道（残響つき）に通す */
   if(bgmAudio.dataset.track!==u){bgmAudio.src=u;bgmAudio.dataset.track=u}
   if(soundOn&&!bgmBlocked){const pr=bgmAudio.play();if(pr&&pr.catch)pr.catch(()=>{bgmFailedUrls.add(u);toast("BGMファイル「"+u+"」を読み込めなかったため、標準BGMで再生します");bgmAudio.dataset.track="";const cur=bgmName;bgmName=null;if(cur)setBGM(cur)})}
   return true;
@@ -2976,13 +3393,14 @@ function playMp3File(u,fallback){
  if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}
  if(bgmFailedUrls.has(u)){if(fallback){bgmName=null;setBGM(fallback)}return false}
  try{
+  bgmEnsureAudio(); /* 3.25: MP3も新しい音の通り道（残響つき）に通す */
   if(bgmAudio.dataset.track!==u){bgmAudio.src=u;bgmAudio.dataset.track=u}
   bgmAudio.loop=true;mp3FilePlaying=u;
   if(soundOn&&!bgmBlocked){const pr=bgmAudio.play();if(pr&&pr.catch)pr.catch(()=>{bgmFailedUrls.add(u);bgmAudio.dataset.track="";mp3FilePlaying="";if(fallback){bgmName=null;setBGM(fallback)}})}
   return true;
  }catch(e){return false}
 }
-function stopMp3File(){slotToken++;mp3FilePlaying="";adminStopMp3();if(bgmAudio)bgmAudio.dataset.track="";bgmName=null}
+function stopMp3File(){slotToken++;mp3FilePlaying="";bgmAmbienceStop();adminStopMp3();if(bgmAudio)bgmAudio.dataset.track="";bgmName=null}
 /* 2.57: コマンド画面の四季スロット（3年×4季=12曲）。ファイルが bgm フォルダにあれば自動で流れ、無ければ従来のBGMに落ちる */
 let slotToken=0;
 const SEASON_SLOT_SONGS={"1-spring":"bgm/op02.mp3","1-summer":"bgm/song26.mp3","1-autumn":"bgm/song31.mp3","1-winter":"bgm/song23.mp3","2-spring":"bgm/song32.mp3","2-summer":"bgm/song36.mp3","2-autumn":"bgm/song15.mp3","2-winter":"bgm/song07.mp3","3-spring":"bgm/song03.mp3","3-summer":"bgm/song16.mp3","3-autumn":"bgm/song21.mp3","3-winter":"bgm/song22.mp3"}; /* 2.60: 既存の歌41曲から、年×季節に合う12曲を選曲 */
@@ -2995,6 +3413,7 @@ function trySeasonSlot(slot,key){
  bgmAudio.src=slot;bgmAudio.loop=true;bgmAudio.dataset.track=slot;setBgmVolume(bgmVolume);
  const fail=()=>{if(tk!==slotToken)return;bgmFailedUrls.add(slot);if(bgmAudio.dataset.track===slot){bgmAudio.dataset.track="";mp3FilePlaying=""}if(bgmName===key){bgmName=null;setBGM(key)}};
  bgmAudio.onerror=()=>{if(bgmAudio.dataset.track===slot)fail()};
+ bgmEnsureAudio(); /* 3.25: MP3も新しい音の通り道（残響つき）に通す */
  try{const pr=bgmAudio.play();if(pr&&pr.catch)pr.catch(fail)}catch(e){fail()}
 }
 function deriveStoryNo(tag){
@@ -3341,7 +3760,7 @@ $("btn-opening").onclick=()=>{beep(784,.1);startOpening()};
 if($("btn-opening-title"))$("btn-opening-title").onclick=()=>{beep(784,.1);startOpening()};
 /* 2.76: 手動更新ボタンは廃止。開く時の自動バージョンチェック（index.html head）だけ残す */
 const BGM_ALBUM_LIST=[["opening","オープニング","プロローグ","assets/op01.webp"],["title","タイトル","タイトル画面","assets/op10.webp"],["daily","通常（原曲）","本編の通常週（季節で下の4曲に変化）","assets/op16.webp"],["daily_spring","通常・春","春（3〜5月）のメイン画面","assets/sakura-smile.webp"],["daily_summer","通常・夏","夏（6〜8月）のメイン画面","assets/akari-sea.webp"],["daily_autumn","通常・秋","秋（9〜11月）のメイン画面","assets/op08.webp"],["daily_winter","通常・冬","冬（12〜2月）のメイン画面","assets/rin-winter.webp"],["event","イベント","行事などのイベント全般","assets/op22.webp"],["choice","選択肢・ドキドキ","選択肢・やきもち・秘密の場面","assets/rin.webp"],["date","デート","デート・お部屋デート","assets/sakura-date.webp"],["sad","悲しい場面","病気・別れの場面","assets/yuki-sick.webp"],["ending","エンディング","卒業・告白の場面","assets/sakura-ending.webp"],["hokkori","ほっこり","心温まる場面","assets/akari-smile.webp"],["local","黒羽の出来事","地域イベント","assets/basho-yakata.webp"],["kuhi","句碑めぐり","芭蕉の句碑めぐり","assets/kuhi01.webp"],["story","個別ストーリー","ヒロインの物語（章）","assets/yuki.webp"],["matsuri","夏祭り","夏祭り・花火大会・線香花火","assets/sakura-yukata.webp"],["sports","スポーツ行事","体育祭・球技大会・マラソン","assets/akari-gym.webp"],["culture","文化祭","文化祭と準備・片付け","assets/rin-gyouji.webp"],["sea","海・夏","海の一日","assets/sakura-sea.webp"],["snow","雪・冬","スキー合宿・雪の日","assets/akari-ski.webp"],["sakura","桜","伝説の桜の下で","assets/sakura-shy.webp"],["rain","梅雨・雨","梅雨の図書室","assets/yuki-smile.webp"],["tanabata","七夕","七夕","assets/rin-planet.webp"],["xmas","クリスマス","クリスマス","assets/sakura-winter.webp"],["illumination","イルミネーション","冬のイルミネーション","assets/rin-date.webp"],["newyear","初詣・正月","初詣・合格お守り","assets/yuki-yukata.webp"],["valentine","バレンタイン","バレンタイン・ホワイトデー・チョコ作り","assets/rin-shy.webp"],["halloween","ハロウィン","ハロウィン","assets/op20.webp"],["trip","修学旅行","修学旅行とその準備","assets/op18.webp"],["concert","コンサート","秋の音楽室コンサート","assets/rin-club.webp"],["exam","テスト・受験","期末テスト・勉強会","assets/sakura-gyouji.webp"],["birthday","誕生日","ヒロインの誕生日","assets/akari-date.webp"],["night","夜","夏休みの夜の電話・水族館の夜・プラネタリウム","assets/akari-planet.webp"],["pool","プール","水泳大会・プール","assets/akari-club.webp"],["summer","夏休み","夏休みの計画","assets/op06.webp"],["rooftop","屋上","屋上の伝説・卒業前日の屋上","assets/rin-grad.webp"],["sick","看病","看病の場面","assets/rin-sick.webp"],["phone","電話・メール","電話・メールの場面","assets/akari.webp"],["memory","回想","回想アルバムを開いている時","assets/op21.webp"]];
-function bgmStopAll(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}bgmName=null;mp3FilePlaying="";try{adminStopMp3()}catch(e){}if($("album-song-list"))renderSongLibrary()}
+function bgmStopAll(){if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null}bgmName=null;mp3FilePlaying="";bgmAmbienceStop();bgmPadClear();try{adminStopMp3()}catch(e){}if($("album-song-list"))renderSongLibrary()}
 function renderBgmAlbum(){
  const list=$("album-bgm-list");if(!list)return;
  const cnt=$("album-bgm-count");if(cnt)cnt.textContent="（解放 "+BGM_ALBUM_LIST.filter(function(t){return bgmHeardSet.has(t[0])}).length+" / "+BGM_ALBUM_LIST.length+"）";
