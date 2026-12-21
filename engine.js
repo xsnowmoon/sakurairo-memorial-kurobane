@@ -1621,6 +1621,7 @@ function renderNovel(){
 stopSpeak();
 updateStoryBadge();
 const sc=novelQueue[novelIdx];if(!sc){finishNovel();return}
+if(sc.video){igVideoFile=sc.video;igVideoAutoDone=false;const __nh=$("novel-hint");if(__nh)__nh.textContent="🎬 タップ／クリックで動画が始まります"} /* 3.28: 静止画の後に続けて動画 */
 if(sc.enter&&!sc._entered){sc._entered=true;sc.enter()}
 const h=sc.hero?hero(sc.hero):null;
 if(sc.img){$("novel-img").src=sc.img;lastStageSrc=sc.img;$("novel-img-chip").classList.add("hidden")}
@@ -1641,8 +1642,8 @@ sc.choices.forEach(c=>{const b=document.createElement("button");b.textContent=fi
 }else{ch.classList.add("hidden");$("novel-next").classList.remove("hidden")}
 }
 function finishNovel(){stopSpeak();tuberHide("novel");const __nsk2=$("set-skip");if(__nsk2)__nsk2.classList.add("hidden");if(typeof updateSettingsBadge==="function")updateSettingsBadge();const b=$("story-no-badge");if(b)b.classList.add("hidden");__adminCurNo=null;const d=novelDone;novelDone=null;if(d)d()}
-$("novel-next").onclick=()=>{if(typeComplete())return;beep(520,.07);novelIdx++;renderNovel()};
-$("novel-stage").addEventListener("click",e=>{if(typeComplete())return;if(e.target.closest("button")||e.target.closest(".choices"))return;if(!$("novel-choices").classList.contains("hidden"))return;novelIdx++;renderNovel()});
+$("novel-next").onclick=()=>{if(typeComplete())return;if(window.tryStartEventVideo&&window.tryStartEventVideo())return;beep(520,.07);novelIdx++;renderNovel()};
+$("novel-stage").addEventListener("click",e=>{if(typeComplete())return;if(e.target.closest("button")||e.target.closest(".choices"))return;if(!$("novel-choices").classList.contains("hidden"))return;if(window.tryStartEventVideo&&window.tryStartEventVideo())return;novelIdx++;renderNovel()});
 if($("set-skip"))$("set-skip").onclick=function(){beep(660,.07);$("modal-settings").classList.add("hidden");if(typeof igActive!=="undefined"&&igActive){typeComplete();finishNovelInGame()}else finishNovel()};
 document.querySelectorAll(".btn-translate").forEach(b=>b.onclick=()=>{translateMode=!translateMode;document.querySelectorAll(".btn-translate").forEach(x=>x.textContent="⌨️ タイプモード: "+(translateMode?"OFF":"ON"));toast(translateMode?"⌨️ タイプモード: OFF（文章を一括表示します）":"⌨️ タイプモード: ON（タイプライター表示）")});
 $("novel-title").onclick=()=>{resetPlayState();__adminCurNo=null;show("screen-title");toast("タイトルに戻りました。「さっきの画面にもどる」で再開できます")};
@@ -2128,7 +2129,7 @@ function kuhiEvent(done,lead){
   addLog("句碑めぐり「"+k.spot+"」（一人で、"+S.kuhi.length+"/10）");
   const scenes=[];
   if(lead)scenes.push({sys:true,text:lead});
-  scenes.push({who:"　",img:KUHI_IMGS[k.no],text:"――"+k.spot+"。石に刻まれた句が、静かに迎えてくれた。"});
+  scenes.push({who:"　",img:KUHI_IMGS[k.no],video:KUHI_VIDEOS[k.no],text:"――"+k.spot+"。石に刻まれた句が、静かに迎えてくれた。"});
   scenes.push({who:"　",text:k.spot+"へ。一人、石に刻まれた句を声に出して読んだ。\n\n「"+k.haiku+"」\n\n"+k.note});
   scenes.push({who:"　",text:doneAll?"…これで10か所、全部回った。黒羽の町が、少しだけ自分の町になった気がする":"あと"+(10-S.kuhi.length)+"か所。全部回れたら、きっと黒羽のことがもっと好きになる"});
   if(doneAll)scenes.push({sys:true,text:"🎉 句碑10か所をすべて巡りました！実績「句碑めぐり制覇」を達成。思い出がアルバムに追加されました。"});
@@ -2141,7 +2142,7 @@ function kuhiEvent(done,lead){
  addLog("句碑めぐり「"+k.spot+"」（"+S.kuhi.length+"/10）");
  const scenes=[];
  if(lead)scenes.push({sys:true,text:lead});
- scenes.push({who:"　",img:KUHI_IMGS[k.no],text:"――"+k.spot+"。石に刻まれた句が、静かに迎えてくれた。"});
+ scenes.push({who:"　",img:KUHI_IMGS[k.no],video:KUHI_VIDEOS[k.no],text:"――"+k.spot+"。石に刻まれた句が、静かに迎えてくれた。"});
  scenes.push({hero:hid,who:"　",variant:"normal",text:"――句碑めぐり（"+S.kuhi.length+" / 10）「"+k.spot+"」"},
  {hero:hid,who:"　",variant:"normal",speechHero:null,text:k.spot+"へ。石に刻まれた句を、"+h.short+"と声に出して読んだ。\n\n「"+k.haiku+"」\n\n"+k.note},
  {hero:hid,who:h.name,variant:"smile",text:doneAll?"…これで10か所、全部回りましたね。黒羽の町が、少しだけ私たちの町になった気がします":"あと"+(10-S.kuhi.length)+"か所ですね。…全部回れたら、きっと黒羽のことがもっと好きになります"});
@@ -3574,6 +3575,7 @@ function debugPlayNo(raw){
  if(m=no.match(/^HK-(.+)$/)){const ev=HOKKORI.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="HK-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"smile",text:"――「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:["hok_granny","hok_dagashi","hok_umbrella","hok_ice"].includes(ev.id)?null:h.id}],done,"♡ イベント");return}
  if(m=no.match(/^LC-(.+)$/)){const ev=LOCAL_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("その地域イベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="LC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:h.id}],done,"🏮 黒羽の出来事");return}
  if(m=no.match(/^KB-(\d+)$/)){S.kuhi=KUHI.slice(0,Math.max(0,+m[1]-1)).map(k=>k.no);kuhiEvent(done,null);return}
+ if(m=no.match(/^KV-(\d+)$/)){const __kn=+m[1];if(!KUHI_VIDEOS[__kn]){toast("その句碑動画はありません（KV-1〜KV-10）");return}videoDisplay=Object.keys(KUHI_VIDEOS).map(k=>[KUHI_VIDEOS[k],"句碑読み上げ　"+KUHI[k-1].spot]);$("modal-admin").classList.add("hidden");playSpecialAt(__kn-1);return} /* 3.28: 句碑読み上げ動画の管理者確認用 */
  if(m=no.match(/^SC-(.+)$/)){const ev=SECRET_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのレアイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="SC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text,speechHero:null}],done,"✨ レアな出会い");return}
  if(m=no.match(/^CU-(.+)$/)){const cs=(ADMIN.custom||[]).find(c=>(c.no||"").toUpperCase()===no);if(!cs){toast("そのカスタムストーリーはありません");return}const scenes=cs.scenes.map(sc=>({hero:sc.hero||cs.hero||undefined,who:sc.who||undefined,variant:sc.variant||undefined,img:sc.img||undefined,sys:!!sc.sys,player:!!sc.player,text:sc.text||"",choices:Array.isArray(sc.choices)?sc.choices.map(c=>({label:c.label||"つぎへ",effect:()=>applyAdminFx(c.fx)})):undefined}));scenes.__no=cs.no;playNovel(scenes,done,"✒️ "+(cs.title||"カスタムストーリー"));return}
  if(m=no.match(/^N-0([1-5])$/)){
@@ -3892,6 +3894,7 @@ setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const _
 function renderNovelInGame(){
 stopSpeak();
 const sc=igQueue[igIdx];if(!sc){finishNovelInGame();return}
+if(sc.video){igVideoFile=sc.video;igVideoAutoDone=false;const __gv3=$("game-video");if(__gv3)__gv3.classList.remove("hidden")} /* 3.28: 静止画の後に続けて動画 */
 if(sc.enter&&!sc._entered){sc._entered=true;sc.enter()}
 igPlaceQuery=(sc&&sc.img)?placeOf(sc.img):null;const __gm=$("game-map");if(__gm)__gm.classList.toggle("hidden",!igPlaceQuery);updateSettingsBadge();
 const h=sc.hero?hero(sc.hero):null;
@@ -3922,11 +3925,13 @@ const __gsEl=$("game-stage");if(__gsEl)__gsEl.addEventListener("click",e=>{if(ty
    （設定パネルの「動画再生」ボタン手動再生は従来どおり）。 */
 var igVideoAutoDone=false; /* var: 設定パネルの手動再生（ブロック外）とも共有するため */
 function tryStartEventVideo(){
- if(!igActive||!igVideoFile||igVideoAutoDone)return false;
+ const __novelOn=$("screen-novel")&&!$("screen-novel").classList.contains("hidden");
+ if((!igActive&&!__novelOn)||!igVideoFile||igVideoAutoDone)return false;
  igVideoAutoDone=true;
  playEventVideoAuto();
  return true;
 }
+window.tryStartEventVideo=tryStartEventVideo; /* 3.28: ノベル画面側からも呼べるように公開 */
 function closeEventVideoAuto(){
  closeSpecial();
  if(igActive)setBGM(bgmForNovel(igTag));
@@ -4053,7 +4058,7 @@ function renderVideoList(){
 let specialIdx=-1, videoDisplay=[], videoBgmOn=false;
 function playSpecialCore(file,title,idx){
  stopSpeak();
- if(file.indexOf("ls-")!==0)markVideoSeen(file); /* 2.71: 回想連動の ls 動画はお宝動画の解放数に数えない（おまけCMと同じ扱い） */
+ if(file.indexOf("ls-")!==0&&file.indexOf("kuhi")!==0)markVideoSeen(file); /* 2.71: 回想連動の ls 動画はお宝動画の解放数に数えない（おまけCMと同じ扱い） */
  const m=$("modal-video"),v=$("special-video");if(!m||!v)return;
  if(typeof idx==="number")specialIdx=idx;
  $("video-title").textContent="🎁 "+title;$("video-msg").textContent="";
@@ -4480,9 +4485,11 @@ function renderPilgrim(){
    +(p.haiku?'<p style="margin:0 0 4px;font-weight:700;line-height:1.8">「'+p.haiku+'」</p>':"")
    +'<p style="margin:0 0 8px;font-weight:500;line-height:1.8;color:var(--muted)">'+p.note+'</p>'
    +(q?'<button class="btn small" data-pmap="'+q+'">🗺 地図で見る</button>':"")
+   +((p.img.match(/kuhi(\d\d)\.webp$/))?'<button class="btn small" data-pvideo="kuhi'+p.img.match(/kuhi(\d\d)\.webp$/)[1]+'-yuki.mp4" data-pvtitle="'+p.name+'">▶ ゆきの読み上げ動画</button>':"") /* 3.28: 句碑の静止画に読み上げ動画 */
    +'</div></div>';
  }).join("");
  box.querySelectorAll("[data-pmap]").forEach(function(b){b.onclick=function(){openPlaceMap(b.getAttribute("data-pmap"))}});
+ box.querySelectorAll("[data-pvideo]").forEach(function(b){b.onclick=function(){videoDisplay=[[b.getAttribute("data-pvideo"),"句碑読み上げ　"+b.getAttribute("data-pvtitle")]];playSpecialAt(0)}});
 }
 let albumTab="none";
 function setAlbumTab(t){albumTab=(t===albumTab)?"none":t;const tg=function(id,on){const el=$(id);if(el)el.classList.toggle("hidden",!on)};

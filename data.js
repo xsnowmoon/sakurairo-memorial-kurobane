@@ -571,16 +571,16 @@ const NEW_MEMORIES=[
 {id:"mem_perfect03",title:"初詣・振袖",date:"初詣",hero:"sakura",tag:"隠し",cat:"隠し",img:"assets/perfect03.webp",secret:true,text:"初詣の振袖姿。全員と出会った新年だけの、特別な一枚。",cond:"ヒロイン全員（4人）の恋愛エンディングに到達する（パーフェクトクリア特典）"},
 {id:"mem_perfect04",title:"那珂川でスイカ割り",date:"夏",hero:"sakura",tag:"隠し",cat:"隠し",img:"assets/perfect04.webp",secret:true,text:"那珂川の河原でスイカ割り。海と川、両方の夏を楽しんだ証。",cond:"ヒロイン全員（4人）の恋愛エンディングに到達する（パーフェクトクリア特典）"},
 /* --- 句碑めぐり 10件（全てゆき案内） --- */
-{id:"mem_kuhi01",title:"常念寺「野を横に 馬牽むけよ ほととぎす」",date:"句碑めぐり 1/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi01.webp",text:"句碑めぐり1か所目、常念寺。那須野の広い野と、ほととぎすの声。ゆきの案内で歩く、芭蕉の道の始まり。",cond:"句碑めぐりで1か所目「常念寺」に到達する"},
-{id:"mem_kuhi02",title:"光明寺跡「夏山に 足駄を拝む 首途哉」",date:"句碑めぐり 2/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi02.webp",text:"句碑めぐり2か所目、修験光明寺跡。行者像の健脚にあやかって、道中の無事を祈った句。",cond:"句碑めぐりで2か所目「修験光明寺跡」に到達する"},
-{id:"mem_kuhi03",title:"西教寺・曽良「かさねとは 八重撫子の 名成るべし」",date:"句碑めぐり 3/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi03.webp",text:"句碑めぐり3か所目、西教寺。少女「かさね」の純情を詠んだ、弟子・曽良の句。",cond:"句碑めぐりで3か所目「西教寺（曽良句碑）」に到達する"},
-{id:"mem_kuhi04",title:"玉藻稲荷「秣負う 人を枝折の 夏野哉」",date:"句碑めぐり 4/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi04.webp",text:"句碑めぐり4か所目、玉藻稲荷神社。秣を背負う農夫を道しるべにした、夏野の句。",cond:"句碑めぐりで4か所目「玉藻稲荷神社」に到達する"},
-{id:"mem_kuhi05",title:"明王寺「今日も又 朝日を拝む 石の上」",date:"句碑めぐり 5/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi05.webp",text:"句碑めぐり5か所目、明王寺。石の上に立って朝日を拝む行者の姿。",cond:"句碑めぐりで5か所目「明王寺」に到達する"},
-{id:"mem_kuhi06",title:"芭蕉の道入口「行く春や 鳥啼き魚の 目は泪」",date:"句碑めぐり 6/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi06.webp",text:"句碑めぐり6か所目、芭蕉の道入口。旅立ちの惜別を込めた『奥の細道』の句。",cond:"句碑めぐりで6か所目「芭蕉の道入口」に到達する"},
-{id:"mem_kuhi07",title:"桃雪邸跡「山も庭も 動き入るるや 夏座敷」",date:"句碑めぐり 7/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi07.webp",text:"句碑めぐり7か所目、浄法寺桃雪邸跡。山も庭も動き入る、夏座敷の絵画的な句。",cond:"句碑めぐりで7か所目「浄法寺桃雪邸跡」に到達する"},
-{id:"mem_kuhi08",title:"芭蕉の道途中「田や麦や 中にも夏の ほととぎす」",date:"句碑めぐり 8/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi08.webp",text:"句碑めぐり8か所目、芭蕉の道の途中。田や麦の中に響く、夏のほととぎす。",cond:"句碑めぐりで8か所目「芭蕉の道の途中」に到達する"},
-{id:"mem_kuhi09",title:"芭蕉の広場「鶴鳴くや 其声に芭蕉 やれぬべし」",date:"句碑めぐり 9/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi09.webp",text:"句碑めぐり9か所目、芭蕉の広場。鶴の絵への「賛」、芭蕉の葉まで破れそうな洒落の句。",cond:"句碑めぐりで9か所目「芭蕉の広場」に到達する"},
-{id:"mem_kuhi10",title:"雲巌寺「木啄も 庵は破らず 夏木立」",date:"句碑めぐり 10/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi10.webp",text:"句碑めぐり10か所目、雲巌寺。仏頂和尚の徳の前に、きつつきさえ敬意を払う。制覇の最後の1ページ。",cond:"句碑めぐりで10か所目「雲巌寺」に到達し、句碑めぐりを制覇する"},
+{id:"mem_kuhi01",title:"常念寺「野を横に 馬牽むけよ ほととぎす」",date:"句碑めぐり 1/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi01.webp",video:"videos/kuhi01-yuki.mp4",text:"句碑めぐり1か所目、常念寺。那須野の広い野と、ほととぎすの声。ゆきの案内で歩く、芭蕉の道の始まり。",cond:"句碑めぐりで1か所目「常念寺」に到達する"},
+{id:"mem_kuhi02",title:"光明寺跡「夏山に 足駄を拝む 首途哉」",date:"句碑めぐり 2/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi02.webp",video:"videos/kuhi02-yuki.mp4",text:"句碑めぐり2か所目、修験光明寺跡。行者像の健脚にあやかって、道中の無事を祈った句。",cond:"句碑めぐりで2か所目「修験光明寺跡」に到達する"},
+{id:"mem_kuhi03",title:"西教寺・曽良「かさねとは 八重撫子の 名成るべし」",date:"句碑めぐり 3/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi03.webp",video:"videos/kuhi03-yuki.mp4",text:"句碑めぐり3か所目、西教寺。少女「かさね」の純情を詠んだ、弟子・曽良の句。",cond:"句碑めぐりで3か所目「西教寺（曽良句碑）」に到達する"},
+{id:"mem_kuhi04",title:"玉藻稲荷「秣負う 人を枝折の 夏野哉」",date:"句碑めぐり 4/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi04.webp",video:"videos/kuhi04-yuki.mp4",text:"句碑めぐり4か所目、玉藻稲荷神社。秣を背負う農夫を道しるべにした、夏野の句。",cond:"句碑めぐりで4か所目「玉藻稲荷神社」に到達する"},
+{id:"mem_kuhi05",title:"明王寺「今日も又 朝日を拝む 石の上」",date:"句碑めぐり 5/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi05.webp",video:"videos/kuhi05-yuki.mp4",text:"句碑めぐり5か所目、明王寺。石の上に立って朝日を拝む行者の姿。",cond:"句碑めぐりで5か所目「明王寺」に到達する"},
+{id:"mem_kuhi06",title:"芭蕉の道入口「行く春や 鳥啼き魚の 目は泪」",date:"句碑めぐり 6/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi06.webp",video:"videos/kuhi06-yuki.mp4",text:"句碑めぐり6か所目、芭蕉の道入口。旅立ちの惜別を込めた『奥の細道』の句。",cond:"句碑めぐりで6か所目「芭蕉の道入口」に到達する"},
+{id:"mem_kuhi07",title:"桃雪邸跡「山も庭も 動き入るるや 夏座敷」",date:"句碑めぐり 7/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi07.webp",video:"videos/kuhi07-yuki.mp4",text:"句碑めぐり7か所目、浄法寺桃雪邸跡。山も庭も動き入る、夏座敷の絵画的な句。",cond:"句碑めぐりで7か所目「浄法寺桃雪邸跡」に到達する"},
+{id:"mem_kuhi08",title:"芭蕉の道途中「田や麦や 中にも夏の ほととぎす」",date:"句碑めぐり 8/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi08.webp",video:"videos/kuhi08-yuki.mp4",text:"句碑めぐり8か所目、芭蕉の道の途中。田や麦の中に響く、夏のほととぎす。",cond:"句碑めぐりで8か所目「芭蕉の道の途中」に到達する"},
+{id:"mem_kuhi09",title:"芭蕉の広場「鶴鳴くや 其声に芭蕉 やれぬべし」",date:"句碑めぐり 9/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi09.webp",video:"videos/kuhi09-yuki.mp4",text:"句碑めぐり9か所目、芭蕉の広場。鶴の絵への「賛」、芭蕉の葉まで破れそうな洒落の句。",cond:"句碑めぐりで9か所目「芭蕉の広場」に到達する"},
+{id:"mem_kuhi10",title:"雲巌寺「木啄も 庵は破らず 夏木立」",date:"句碑めぐり 10/10",hero:"yuki",tag:"句碑",cat:"句碑めぐり",img:"assets/kuhi10.webp",video:"videos/kuhi10-yuki.mp4",text:"句碑めぐり10か所目、雲巌寺。仏頂和尚の徳の前に、きつつきさえ敬意を払う。制覇の最後の1ページ。",cond:"句碑めぐりで10か所目「雲巌寺」に到達し、句碑めぐりを制覇する"},
 /* --- 地域イベント 13件 --- */
 {id:"mem_ev01",title:"与一まつり・法被",date:"8月",hero:"akari",tag:"地域",cat:"地域イベント",img:"assets/ev01.webp",text:"与一まつり。法被姿で練り歩く、夏の黒羽の熱気。",cond:"地域イベント「与一まつり」が発生する（8月）"},
 {id:"mem_ev02",title:"鮎釣り大会",date:"夏",hero:"akari",tag:"地域",cat:"地域イベント",img:"assets/ev02.webp",text:"那珂川の鮎釣り大会。日本一の鮎の清流で競う、夏の腕試し。",cond:"地域イベント「鮎釣り大会」が発生する（8月）"},
@@ -632,6 +632,8 @@ ALL_MEMORIES.forEach(m=>{
 window.SAKURA_ALBUM_DATA=ALL_MEMORIES;
 /* 句碑データの画像パス対応（句碑番号→画像） */
 const KUHI_IMGS={1:"assets/kuhi01.webp",2:"assets/kuhi02.webp",3:"assets/kuhi03.webp",4:"assets/kuhi04.webp",5:"assets/kuhi05.webp",6:"assets/kuhi06.webp",7:"assets/kuhi07.webp",8:"assets/kuhi08.webp",9:"assets/kuhi09.webp",10:"assets/kuhi10.webp"};
+/* 3.28: 句碑読み上げ動画（月島ゆき）。静止画を表示した後、タップ／つぎへで続けて再生。ファイルは videos/kuhi01-yuki.mp4 〜 kuhi10-yuki.mp4（本体ZIPには含めない） */
+const KUHI_VIDEOS={1:"kuhi01-yuki.mp4",2:"kuhi02-yuki.mp4",3:"kuhi03-yuki.mp4",4:"kuhi04-yuki.mp4",5:"kuhi05-yuki.mp4",6:"kuhi06-yuki.mp4",7:"kuhi07-yuki.mp4",8:"kuhi08-yuki.mp4",9:"kuhi09-yuki.mp4",10:"kuhi10-yuki.mp4"};
 /* ===== Snow Moon 楽曲ライブラリ（bgmフォルダのmp3・全曲いつでも試聴可） ===== */
 const SONG_LIBRARY=[
 ["op01","さくらのむこうへ","オープニング／主題歌"],
