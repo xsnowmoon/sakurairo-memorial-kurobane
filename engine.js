@@ -481,10 +481,25 @@ function tuberHide(prefix){
  const imgEl=$(prefix==="novel"?"novel-img":"game-img");if(imgEl)imgEl.classList.remove("hidden");
 }
 function tuberTalkStart(){
- if(typeof duoTalkStart==="function")duoTalkStart();
- if(tuberLipTimer||!tuberCur.hero)return;
+ if(typeof duoTalkStart==="function")duoTalkStart(); /* 3.27: 複数人シーンは口パク無し */
+ /* 3.27: ヒロイン切替わり直後の口パク開始時に状態をリセットする。
+    直前のヒロインの口パクタイマーが残っていると、口パッチが動き続けて
+    口の位置がズレる。まず止めてから新しく始める（バグ報告№1の追加情報：
+    月島1人でも、直前に別のヒロインが口パクしていて続けて口パクだとバグる） */
+ if(tuberLipTimer){clearInterval(tuberLipTimer);tuberLipTimer=null;tuberMouth=0}
+ if(!tuberCur.hero)return;
  /* 3.22: 表情画像を表示中に読み上げが始まったら、口パクのため元の画像に戻す */
  if(tuberCur.expKey)tuberBackToOriginalForSpeech();
+ /* 3.27: 口パク開始の瞬間に枠の比率を今のヒロインに合わせ直す。
+    ゆきの元の画像だけ 1:2（他3人は 2/3）で、切替わりで枠が 2/3 のまま
+    残ると横に引き伸ばされて口が顔からはみ出る（バグ報告№1：
+    さくら→月島→さくらの切替わりで、月島の時に横長になった）。
+    表情画像モードでは枠は 2/3 のままが正しいので触らない */
+ if(tuberCur.hero!=="sakura"&&!tuberCur.expKey){
+  const D=(typeof PNGTUBER!=="undefined")?PNGTUBER[tuberCur.hero]:null;
+  const els=tuberEls(tuberCur.prefix);
+  if(D&&els.wrap)tuberSetGeo(els,D);
+ }
  let i=0;const seq=[1,0,1,1,0,1];
  tuberLipTimer=setInterval(function(){tuberMouth=seq[i%seq.length];i++;tuberApplyFace()},130);
 }
@@ -1395,25 +1410,12 @@ function duoSwitchToExpAfterSpeech(){
   try{unlockMem("exp-"+id+"-"+keys[i])}catch(e){}
  });
 }
-function duoTalkStart(){
- if(duoLipTimer||!duoState||!duoState.speaker)return;
- const idx=duoState.ids.indexOf(duoState.speaker);
- if(idx<0)return;
- const mouths=duoMouthEls(duoState.prefix),panels=duoPanels(duoState.prefix);
- const m=mouths[idx],panel=panels[idx];
- duoLayoutMouths();
- if(panel)panel.classList.add("duo-talking");
- if(m)m.style.opacity=0;
- /* 3.21: 話し手の口パクを動かす。duoLipTimer は今まで一度もセットされず、
-    複数人シーンの口パクは一度も動かなかった（3.05からの欠落） */
- let i=0;const seq=[1,0,1,1,0,1];
- duoLipTimer=setInterval(function(){
-  if(!duoState||!duoState.speaker){duoTalkStop();return}
-  const mm=duoMouthEls(duoState.prefix)[duoState.ids.indexOf(duoState.speaker)];
-  if(mm)mm.style.opacity=seq[i%seq.length]===1?1:0;
-  i++;
- },130);
-}
+/* 3.27: 複数人シーンは全員口パク無し。部分口パクは不安定で、ヒロインの
+   切替わりで画像の表示サイズと口パクの位置がズレるバグが出た（バグ報告№1：
+   ゆきの元の画像だけ 1:2 で、枠が 2/3 のまま残ると横に引き伸ばされる）。
+   代わりに全員を表情画像で表示する（applyDuo の duoExp）。口パクの
+   タイマーはもう作らない。呼び出し口（tuberTalkStart）はそのまま残す */
+function duoTalkStart(){return}
 function duoTalkStop(){
  if(duoLipTimer){clearInterval(duoLipTimer);duoLipTimer=null}
  if(!duoState)return;
@@ -1452,8 +1454,10 @@ function applyDuo(prefix,sc){
   if(ids.indexOf(speaker)<0)speaker=null;
   /* 3.20: 制服の場面だけ全員を表情画像にする。私服デートなどの場面は
      従来の服装画像のまま（メンバーの服装がバラバラにならないようにする）
-     3.21: 口パクシーン（話し手のセリフを読み上げる場面）は元の画像だけを使う */
-  const duoExp=isUniformVariant(sc.variant)&&isUniformVariant(sc.duoVariant)&&!(speaker&&speakHero);
+     3.21: 口パクシーン（話し手のセリフを読み上げる場面）は元の画像だけを使う
+     3.27: 複数人シーンは全員口パク無し（部分口パクは不安定なため）。
+     読み上げ中も最初から全員が表情画像になる。3.21のゲートは外す */
+  const duoExp=isUniformVariant(sc.variant)&&isUniformVariant(sc.duoVariant);
   const duoExpKeys=duoExp?ids.map(function(id){
    if(id===speaker){
     let tx="";

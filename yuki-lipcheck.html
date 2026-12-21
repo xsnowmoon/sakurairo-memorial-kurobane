@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月島ゆき・口パクチェック</title>
+<style>
+/* 月島ゆき専用の口パクチェックページ（3.27で追加）。
+作り直したゆきの口パク画像（元の画像・800×1200・2:3）で、
+口パクの口の位置が顔に合っているかを確かめるためのページ。
+lipcheck.html（口パクシーン一覧）とは別物。月島用だけ。 */
+body{font-family:sans-serif;background:#fff5f8;color:#333;margin:16px}
+h1{font-size:22px}
+h2{margin-top:28px;border-bottom:3px solid #f7a8c4;padding-bottom:4px;font-size:18px}
+.rule{background:#fff;border:2px solid #e75480;border-radius:10px;padding:10px 12px;font-weight:700}
+.note{color:#666;font-size:13px}
+.warn{background:#fff0f0;border:2px solid #e33;border-radius:10px;padding:10px 12px;font-weight:700}
+.okline{background:#f0fff0;border:2px solid #3a3;border-radius:10px;padding:10px 12px;font-weight:700}
+.wrap{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.col{flex:1 1 320px;max-width:560px}
+.stage{position:relative;width:100%;max-width:340px;aspect-ratio:1/2;background:#ffeef5;overflow:hidden;border-radius:8px;margin:0 auto}
+.stage.wide{max-width:560px}
+.stage img{position:absolute;pointer-events:none}
+.stage .base{left:0;top:0;width:100%;height:100%;object-fit:contain}
+.stage .patch{opacity:0}
+.stage .frame{position:absolute;inset:0;border:3px dashed #e75480;pointer-events:none;display:none}
+.stage.showframe .frame{display:block}
+button{margin:2px;padding:8px 12px;border-radius:8px;border:1px solid #d88;background:#fff;cursor:pointer;font-size:14px}
+button.on{background:#f7a8c4;color:#fff;font-weight:900}
+button.primary{background:#e75480;color:#fff;font-weight:900;border-color:#e75480}
+input[type=range]{width:100%}
+input[type=number]{width:90px;padding:4px;font-size:14px}
+input[type=file]{margin:6px 0}
+table{border-collapse:collapse;font-size:14px}
+td,th{border:1px solid #f3c6d8;padding:5px 8px;text-align:left}
+th{background:#ffeef5}
+.geoRow{display:grid;grid-template-columns:64px 1fr 96px;gap:8px;align-items:center;margin:8px 0}
+.geoRow label{font-weight:700}
+.geoVal{font-weight:900;text-align:right}
+textarea{width:100%;height:56px}
+#cmpStage{aspect-ratio:2/3}
+#cmpStage img{width:100%;height:100%;object-fit:contain}
+.placeholder{display:flex;align-items:center;justify-content:center;height:100%;color:#888;font-size:14px;text-align:center;padding:12px}
+</style>
+</head>
+<body>
+<h1>月島ゆき・口パクチェック</h1>
+<p class="rule">① 下のステージで今のゆきの口パク画像（元の画像）を確認する。② 作り直した画像（800×1200・2:3）ができたら「作り直した口パク画像を選ぶ」で読み込む。③ 「口パク開始」で口が顔の位置で開閉するか確かめる。④ ズレていたらスライダーで口の位置を動かし、合ったら「geo をコピー」で data.js に貼る値を取る。⑤ 「比率チェック」が OK なら、画像は横に伸びていない。</p>
+<p id="dataWarn" class="warn" style="display:none">data.js が読み込めていません（このHTMLだけを別フォルダに置いた場合など）。「作り直した口パク画像を選ぶ」で画像を読み込んで使ってください。口の位置の初期値は今までの調整値を使っています。</p>
+
+<div class="wrap">
+<div class="col">
+<h2>口パク画像（元の画像）</h2>
+<div class="stage" id="stage">
+<img id="baseImg" class="base" alt="">
+<img id="blushImg" class="patch" alt="">
+<img id="mouthSmileImg" class="patch" alt="">
+<img id="mouthSImg" class="patch" alt="">
+<img id="eyesImg" class="patch" alt="">
+<div class="frame" id="frameBox"></div>
+</div>
+<p>
+<button id="lipBtn">口パク開始</button>
+<button id="blinkBtn">瞬き</button>
+<button id="wideBtn">大きく表示</button>
+<button id="frameBtn">枠を表示</button>
+</p>
+<p class="note">枠を表示すると、ステージの枠（＝ゲームの.tuber の枠）の形が見えます。画像が枠いっぱいに収まっていれば、横伸びはありません。</p>
+</div>
+
+<div class="col">
+<h2>比率チェック</h2>
+<table>
+<tr><th>項目</th><th>値</th></tr>
+<tr><td>口パク画像のサイズ</td><td id="imgSize">―</td></tr>
+<tr><td>口パク画像の比率（横÷縦）</td><td id="imgRatio">―</td></tr>
+<tr><td>data.js の aspect（枠の比率）</td><td id="dataAspect">―</td></tr>
+<tr><td>ステージの表示比率（実測）</td><td id="stageRatio">―</td></tr>
+</table>
+<p id="ratioCheck" class="okline">―</p>
+<p class="note">作り直した画像が 800×1200（比率 0.667）なのに data.js の aspect が 1/2（0.500）のままだと、枠と画像の比率が合わず、口の位置がズレます。その時は data.js の PNGTUBER.yuki.aspect も「2/3」に直してください。</p>
+
+<h2>口の位置（geo）の調整</h2>
+<p class="note">口パクの口（mouthS）の位置です。50回以上調整した今までの値は mouthS:["43.857","36.429","24.286"] です。スライダーか数字で動かすと、ステージの口がその場で動きます。</p>
+<div class="geoRow"><label for="leftRange">左（％）</label><input type="range" id="leftRange" min="30" max="55" step="0.1"><span class="geoVal" id="leftVal"></span></div>
+<div class="geoRow"><label for="topRange">上（％）</label><input type="range" id="topRange" min="25" max="50" step="0.1"><span class="geoVal" id="topVal"></span></div>
+<div class="geoRow"><label for="widthRange">幅（％）</label><input type="range" id="widthRange" min="15" max="35" step="0.1"><span class="geoVal" id="widthVal"></span></div>
+<p>
+<button id="copyGeoBtn" class="primary">geo をコピー</button>
+<button id="resetGeoBtn">元に戻す（data.js の値）</button>
+</p>
+<textarea id="geoOut" readonly></textarea>
+<p class="note">コピーした値は data.js の PNGTUBER.yuki.geo.mouthS に貼ります。例：mouthS:["43.857","36.429","24.286"]</p>
+
+<h2>画像の差し替え</h2>
+<p><label>作り直した口パク画像（800×1200）を選ぶ：<br><input type="file" id="baseFile" accept="image/*"></label></p>
+<p><label>口の画像（mouthS）を作り直した場合に選ぶ：<br><input type="file" id="mouthFile" accept="image/*"></label></p>
+<p><button id="resetImgBtn">data.js の画像に戻す</button></p>
+
+<h2>表示するパッチ</h2>
+<p>
+<label><input type="checkbox" id="showSmile" checked> 笑顔の口（mouthSmile）</label><br>
+<label><input type="checkbox" id="showBlush"> 頬染め（blush）</label><br>
+<label><input type="checkbox" id="showEyes" checked> 目（eyes・瞬き用）</label>
+</p>
+</div>
+</div>
+
+<h2>表情画像との比較（800×1200・2:3）</h2>
+<p class="note">表情画像（88枚）は全員 800×1200 で揃っています。作り直した口パク画像の顔の位置が、表情画像の顔の位置とだいたい合っているか、並べて確かめられます。同じフォルダに single/yuki-exp01.webp がある時は自動で表示します。無い時は下のボタンで表情画像のファイルを読み込んでください。</p>
+<div class="stage" id="cmpStage"><div class="placeholder" id="cmpPh">表情画像が見つかりません。<br>single/yuki-exp01.webp を同じフォルダに置くか、下のボタンで選んでください。</div><img id="cmpImg" alt="" style="display:none"></div>
+<p><input type="file" id="cmpFile" accept="image/*"></p>
+
+<script src="data.js"></script>
+<script>
+/* 月島ゆき専用・口パクチェック（3.27）。
+lipcheck.html の PNGTuber カードと同じ仕組み（base＋パッチを％で配置、
+口パクは 130ms 間隔で mouthS を開閉）を使い、口の位置だけを調整できるようにしたもの。
+画像は data.js の PNGTUBER.yuki から読み込む。作り直した画像はファイル選択で差し替えられる。 */
+const $=id=>document.getElementById(id);
+const hasData=(typeof PNGTUBER!=="undefined"&&PNGTUBER.yuki);
+const D=hasData?PNGTUBER.yuki:null;
+/* 今までの調整値（50回以上調整したもの）。data.js が無い時の初期値にも使う。 */
+const DEF_GEO=["43.857","36.429","24.286"];
+let geo=hasData?D.geo.mouthS.slice():DEF_GEO.slice();
+let dataGeo=geo.slice();
+let lipTimer=null, lipStep=0;
+
+function place(el,g){el.style.left=g[0]+"%";el.style.top=g[1]+"%";el.style.width=g[2]+"%"}
+function applyGeo(){
+place($("mouthSImg"),geo);
+place($("mouthSmileImg"),geo); /* 笑顔の口は今まで mouthS と同じ位置 */
+$("leftRange").value=geo[0];$("topRange").value=geo[1];$("widthRange").value=geo[2];
+$("leftVal").textContent=geo[0]+"%";$("topVal").textContent=geo[1]+"%";$("widthVal").textContent=geo[2]+"%";
+$("geoOut").value='mouthS:["'+geo[0]+'","'+geo[1]+'","'+geo[2]+'"]';
+}
+/* 比率チェック：画像の自然な比率と、ステージの表示比率（実測）と、data.js の aspect を比べる。 */
+function checkRatio(){
+const b=$("baseImg");
+const st=$("stage").getBoundingClientRect();
+const stageR=st.width/st.height;
+$("stageRatio").textContent=stageR.toFixed(3)+"（幅 "+Math.round(st.width)+"px ÷ 高さ "+Math.round(st.height)+"px）";
+if(!b.naturalWidth){$("imgSize").textContent="―";$("imgRatio").textContent="―";$("ratioCheck").textContent="画像がまだ読み込めていません。";return}
+const imgR=b.naturalWidth/b.naturalHeight;
+$("imgSize").textContent=b.naturalWidth+"×"+b.naturalHeight+" px";
+$("imgRatio").textContent=imgR.toFixed(3)+"（"+(Math.abs(imgR-2/3)<0.01?"2/3":Math.abs(imgR-0.5)<0.01?"1/2":"約 "+imgR.toFixed(2))+")";
+if(hasData){
+const a=D.aspect||"2/3";const av=a.split("/");const avn=av[1]?av[0]/av[1]:parseFloat(a);
+$("dataAspect").textContent=a+"（"+avn.toFixed(3)+"）";
+if(Math.abs(avn-imgR)>0.01){
+$("ratioCheck").className="warn";
+$("ratioCheck").textContent="NG：data.js の aspect（"+a+"）と画像の比率（"+imgR.toFixed(3)+"）が違います。data.js の PNGTUBER.yuki.aspect も画像に合わせて直してください。";
+}else if(Math.abs(stageR-imgR)>0.01){
+$("ratioCheck").className="warn";
+$("ratioCheck").textContent="NG：ステージの表示比率（"+stageR.toFixed(3)+"）と画像の比率（"+imgR.toFixed(3)+"）が違います。画像が横に伸びている可能性があります。";
+}else{
+$("ratioCheck").className="okline";
+$("ratioCheck").textContent="OK：枠・画像・表示の比率が合っています（"+imgR.toFixed(3)+"）。横伸びはありません。";
+}
+}else{
+$("dataAspect").textContent="―（data.js 無し）";
+if(Math.abs(stageR-imgR)>0.01){$("ratioCheck").className="warn";$("ratioCheck").textContent="NG：表示比率と画像の比率が違います。";}
+else{$("ratioCheck").className="okline";$("ratioCheck").textContent="OK：表示の比率と画像の比率が合っています。";}
+}
+}
+/* 口パク：lipcheck.html・engine.js と同じ 130ms 間隔、[1,0,1,1,0,1] の順番。 */
+function startLip(){
+if(lipTimer)return;
+const seq=[1,0,1,1,0,1];lipStep=0;
+$("mouthSImg").style.opacity=1;
+lipTimer=setInterval(()=>{lipStep++;$("mouthSImg").style.opacity=seq[lipStep%seq.length]?1:0},130);
+$("lipBtn").textContent="口パク停止";$("lipBtn").classList.add("on");
+}
+function stopLip(){
+if(lipTimer)clearInterval(lipTimer);lipTimer=null;
+$("mouthSImg").style.opacity=0;
+$("lipBtn").textContent="口パク開始";$("lipBtn").classList.remove("on");
+}
+$("lipBtn").onclick=()=>{lipTimer?stopLip():startLip()};
+$("blinkBtn").onclick=()=>{
+$("eyesImg").style.opacity=1;
+setTimeout(()=>$("eyesImg").style.opacity=0,180);
+};
+$("wideBtn").onclick=()=>{$("stage").classList.toggle("wide");setTimeout(checkRatio,50)};
+$("frameBtn").onclick=()=>{$("stage").classList.toggle("showframe")};
+/* スライダーで口の位置を動かす（その場でステージに反映）。 */
+function bindRange(rangeId,valId,idx){
+$(rangeId).addEventListener("input",()=>{
+geo[idx]=Number($(rangeId).value).toFixed(3);
+applyGeo();
+});
+}
+bindRange("leftRange","leftVal",0);
+bindRange("topRange","topVal",1);
+bindRange("widthRange","widthVal",2);
+$("copyGeoBtn").onclick=()=>{
+applyGeo();
+const t=$("geoOut");t.select();
+if(navigator.clipboard)navigator.clipboard.writeText(t.value);
+};
+$("resetGeoBtn").onclick=()=>{geo=dataGeo.slice();applyGeo()};
+/* パッチの表示切替。目は瞬き用に普段は隠す（lipcheck.html と同じ）。 */
+$("showSmile").onchange=e=>{$("mouthSmileImg").style.opacity=e.target.checked?1:0};
+$("showBlush").onchange=e=>{$("blushImg").style.opacity=e.target.checked?0.8:0};
+$("showEyes").onchange=e=>{if(!e.target.checked)$("eyesImg").style.opacity=0};
+/* 画像の差し替え：作り直した画像をファイル選択で読み込む。
+ステージの枠の比率は、読み込んだ画像の自然な比率に合わせ直す。 */
+let baseUrl=null,mouthUrl=null;
+$("baseFile").addEventListener("change",e=>{
+const f=e.target.files[0];if(!f)return;
+if(baseUrl)URL.revokeObjectURL(baseUrl);
+baseUrl=URL.createObjectURL(f);
+const b=$("baseImg");
+b.onload=()=>{
+$("stage").style.aspectRatio=b.naturalWidth+"/"+b.naturalHeight;
+checkRatio();
+};
+b.src=baseUrl;
+});
+$("mouthFile").addEventListener("change",e=>{
+const f=e.target.files[0];if(!f)return;
+if(mouthUrl)URL.revokeObjectURL(mouthUrl);
+mouthUrl=URL.createObjectURL(f);
+$("mouthSImg").src=mouthUrl;
+});
+$("resetImgBtn").onclick=()=>{
+if(!hasData){alert("data.js が無いので、元の画像に戻せません。");return}
+if(baseUrl){URL.revokeObjectURL(baseUrl);baseUrl=null}
+if(mouthUrl){URL.revokeObjectURL(mouthUrl);mouthUrl=null}
+loadFromData();
+};
+/* 比較用の表情画像：single/yuki-exp01.webp を試し、無ければ案内だけ出す。 */
+$("cmpFile").addEventListener("change",e=>{
+const f=e.target.files[0];if(!f)return;
+const url=URL.createObjectURL(f);
+$("cmpImg").src=url;$("cmpImg").style.display="block";$("cmpPh").style.display="none";
+});
+(function tryCmp(){
+const im=new Image();
+im.onload=()=>{$("cmpImg").src="single/yuki-exp01.webp";$("cmpImg").style.display="block";$("cmpPh").style.display="none"};
+im.onerror=()=>{};
+im.src="single/yuki-exp01.webp";
+})();
+/* 初期表示：data.js の PNGTUBER.yuki を読み込む。 */
+function loadFromData(){
+if(!hasData){
+$("dataWarn").style.display="block";
+$("stage").style.aspectRatio="1/2";
+applyGeo();checkRatio();return;
+}
+const b=$("baseImg");
+b.onload=()=>{
+$("stage").style.aspectRatio=b.naturalWidth+"/"+b.naturalHeight;
+checkRatio();
+};
+b.src=D.img.base;
+place($("blushImg"),D.geo.blush);$("blushImg").src=D.img.blush;
+place($("mouthSmileImg"),D.geo.mouthSmile);$("mouthSmileImg").src=D.img.mouthSmile;$("mouthSmileImg").style.opacity=1;
+place($("mouthSImg"),D.geo.mouthS);$("mouthSImg").src=D.img.mouthS;
+place($("eyesImg"),D.geo.eyes);$("eyesImg").src=D.img.eyes;
+applyGeo();
+}
+loadFromData();
+window.addEventListener("resize",checkRatio);
+</script>
+</body>
+</html>
