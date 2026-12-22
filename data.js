@@ -257,7 +257,7 @@ const ALL_MEMORIES=[
  {id:"mem_exam",title:"合格お守り",date:"1月",hero:"yuki",tag:"行事",variant:"winter",text:"受験直前。彼女から渡された合格お守り。握りしめるたびに、隣で頑張る人の顔が浮かんだ。"},
  {id:"mem_chocoeve",title:"チョコ作りの試食係",date:"2月",hero:"sakura",tag:"ほっこり",variant:"shy",text:"バレンタイン直前。手作りチョコの試食係に任命された。少し焦げた試作品の味は、なぜか本番より楽しかった。"},
  {id:"mem_speech",title:"弁論大会の壇上",date:"5月",hero:"yuki",tag:"行事",variant:"shy",text:"弁論大会。震える声で始まった彼女の弁論は、最後には会場中を静かにさせた。言葉の力が、人の心を動かした日。"},
- {id:"mem_planetarium",title:"プラネタリウムの約束",date:"8月",hero:"sakura",tag:"デート",variant:"planet",text:"夏のプラネタリウム。暗闇に浮かぶ満天の星と、隣で小さく息をのむ彼女。星より、隣の横顔の方が心に残った。"},
+ {id:"mem_planetarium",title:"プラネタリウムの約束",date:"8月",hero:"sakura",tag:"デート",variant:"planet",video:"videos/sakura-planet.mp4",text:"夏のプラネタリウム。暗闇に浮かぶ満天の星と、隣で小さく息をのむ彼女。星より、隣の横顔の方が心に残った。"},
  {id:"mem_illumination",title:"冬のイルミネーション",date:"1月",hero:"rin",tag:"行事",variant:"winter",text:"冬の駅前イルミネーション。光のトンネルの中で、彼女が言った。『点灯の瞬間を一緒に見られて、よかった』。寒さの中の、温かい記憶。"},
  {id:"mem_rainylibrary",title:"梅雨の図書室",date:"6月",hero:"yuki",tag:"ほっこり",variant:"club",text:"梅雨の放課後。雨の音に守られた図書室で、隣の席の彼女と静かに本を読んだ。何も起きない時間が、一番物語みたいだった。"},
  {id:"mem_senko",title:"線香花火の夜",date:"9月",hero:"akari",tag:"行事",variant:"shy",text:"夏の終わりの夕方、河原で線香花火をした。小さい火花が落ちそうで落ちない時間。『なんか、私たちみたいだね』と彼女が笑った。"},
@@ -617,10 +617,10 @@ const NEW_MEMORIES=[
 {id:"mem_bad_player02",title:"バッド：一人の校門",date:"卒業式",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player02.webp",text:"桜舞う校門を一人で出ていく。振り返る先に、待つ人はいなかった。",cond:"人生型エンディング「何も成し遂げられなかった型」に到達する"},
 {id:"mem_bad_player03",title:"バッド：雨の駅ホーム",date:"卒業後",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player03.webp",text:"雨の駅ホーム、一人電車を待つ。あと少しの勇気があれば、景色は違ったかもしれない。",cond:"「もう少しだった春」エンディングに到達する"},
 {id:"mem_bad_player04",title:"バッド：窓際の席",date:"夕方",hero:"sakura",tag:"バッド",cat:"バッドエンド",img:"assets/bad-player04.webp",text:"夕方の空の教室、窓際の席。放課後のざわめきは、もう戻らない。",cond:"ライバルエンディングに到達する"},
-{id:"mem_tenmonkan_sakura",title:"天文館の星空（さくら）",date:"休日",hero:"sakura",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、さくらと星空観望。望遠鏡をのぞく横顔と、降るような星空。「また来ようね、約束」",cond:"デート先「ふれあいの丘天文館」にさくらと行く"},
-{id:"mem_tenmonkan_akari",title:"天文館の星空（あかり）",date:"休日",hero:"akari",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、あかりと星空観望。流れ星に願い事は間に合ったのか、答えは内緒のまま。",cond:"デート先「ふれあいの丘天文館」にあかりと行く"},
-{id:"mem_tenmonkan_yuki",title:"天文館の星空（ゆき）",date:"休日",hero:"yuki",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、ゆきと星空観望。何年も前の星の光と、隣で見る今の星。「画面の中の星より、ずっと綺麗です」",cond:"デート先「ふれあいの丘天文館」にゆきと行く"},
-{id:"mem_tenmonkan_rin",title:"天文館の星空（りん）",date:"休日",hero:"rin",tag:"デート",cat:"デート",variant:"planet",text:"ふれあいの丘天文館で、りんと星空観望。望遠鏡の向こうの土星と、隣の笑顔。知識より景色を楽しんだ夜。",cond:"デート先「ふれあいの丘天文館」にりんと行く"}
+{id:"mem_tenmonkan_sakura",title:"天文館の星空（さくら）",date:"休日",hero:"sakura",tag:"デート",cat:"デート",variant:"planet",video:"videos/sakura-planet.mp4",text:"ふれあいの丘天文館で、さくらと星空観望。望遠鏡をのぞく横顔と、降るような星空。「また来ようね、約束」",cond:"デート先「ふれあいの丘天文館」にさくらと行く"},
+{id:"mem_tenmonkan_akari",title:"天文館の星空（あかり）",date:"休日",hero:"akari",tag:"デート",cat:"デート",variant:"planet",video:"videos/akari-planet.mp4",text:"ふれあいの丘天文館で、あかりと星空観望。流れ星に願い事は間に合ったのか、答えは内緒のまま。",cond:"デート先「ふれあいの丘天文館」にあかりと行く"},
+{id:"mem_tenmonkan_yuki",title:"天文館の星空（ゆき）",date:"休日",hero:"yuki",tag:"デート",cat:"デート",variant:"planet",video:"videos/yuki-planet.mp4",text:"ふれあいの丘天文館で、ゆきと星空観望。何年も前の星の光と、隣で見る今の星。「画面の中の星より、ずっと綺麗です」",cond:"デート先「ふれあいの丘天文館」にゆきと行く"},
+{id:"mem_tenmonkan_rin",title:"天文館の星空（りん）",date:"休日",hero:"rin",tag:"デート",cat:"デート",variant:"planet",video:"videos/rin-planet.mp4",text:"ふれあいの丘天文館で、りんと星空観望。望遠鏡の向こうの土星と、隣の笑顔。知識より景色を楽しんだ夜。",cond:"デート先「ふれあいの丘天文館」にりんと行く"}
 ];
 NEW_MEMORIES.forEach(m=>{if(!ALL_MEMORIES.some(x=>x.id===m.id))ALL_MEMORIES.push(m)});
 /* 既存エントリの正規化：カテゴリと解放条件テキストを付与（攻略本生成用） */
@@ -634,6 +634,8 @@ window.SAKURA_ALBUM_DATA=ALL_MEMORIES;
 const KUHI_IMGS={1:"assets/kuhi01.webp",2:"assets/kuhi02.webp",3:"assets/kuhi03.webp",4:"assets/kuhi04.webp",5:"assets/kuhi05.webp",6:"assets/kuhi06.webp",7:"assets/kuhi07.webp",8:"assets/kuhi08.webp",9:"assets/kuhi09.webp",10:"assets/kuhi10.webp"};
 /* 3.28: 句碑読み上げ動画（月島ゆき）。静止画を表示した後、タップ／つぎへで続けて再生。ファイルは videos/kuhi01-yuki.mp4 〜 kuhi10-yuki.mp4（本体ZIPには含めない） */
 const KUHI_VIDEOS={1:"kuhi01-yuki.mp4",2:"kuhi02-yuki.mp4",3:"kuhi03-yuki.mp4",4:"kuhi04-yuki.mp4",5:"kuhi05-yuki.mp4",6:"kuhi06-yuki.mp4",7:"kuhi07-yuki.mp4",8:"kuhi08-yuki.mp4",9:"kuhi09-yuki.mp4",10:"kuhi10-yuki.mp4"};
+/* 3.29: プラネタリウムデート動画4本（各ヒロインが話しかける）。静止画（assets/<hero>-planet.webp）を表示した後、タップ／つぎへで続けて再生。ファイルは videos/sakura-planet.mp4 / akari-planet.mp4 / yuki-planet.mp4 / rin-planet.mp4（本体ZIPには含めない） */
+const PLANET_VIDEOS={sakura:"sakura-planet.mp4",akari:"akari-planet.mp4",yuki:"yuki-planet.mp4",rin:"rin-planet.mp4"};
 /* ===== Snow Moon 楽曲ライブラリ（bgmフォルダのmp3・全曲いつでも試聴可） ===== */
 const SONG_LIBRARY=[
 ["op01","さくらのむこうへ","オープニング／主題歌"],

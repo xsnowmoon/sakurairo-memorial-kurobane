@@ -1613,7 +1613,7 @@ let scs=scenes;
 if(ov){scs=scenes.map((sc,i)=>{const c=Object.assign({},sc);if(ov.img)c.img=ov.img;if(ov.variant&&c.hero)c.variant=ov.variant;if(ov.texts&&ov.texts[i]!=null)c.text=ov.texts[i];return c})}
 scs=applyOpImg(scs,no);
 const __f0=scs[0];if(__f0&&!__f0.img&&!__f0.hero){const __rain=tag&&(tag.indexOf("雨")>=0||tag.indexOf("梅雨")>=0);$("novel-img").src=__rain?"assets/scene-rain.webp":(lastStageSrc||"assets/op01.webp");$("novel-img-chip").classList.add("hidden")} /* 2.60: 雨の物語は雨の風景から */
-show("screen-novel");novelQueue=scs;novelIdx=0;novelDone=done||null;const __nsk=$("set-skip");if(__nsk)__nsk.classList.remove("hidden");if(typeof updateSettingsBadge==="function")updateSettingsBadge();
+show("screen-novel");igVideoFile=null;igVideoAutoDone=false; /* 3.29: 前の列の動画状態を持ち越さない */ novelQueue=scs;novelIdx=0;novelDone=done||null;const __nsk=$("set-skip");if(__nsk)__nsk.classList.remove("hidden");if(typeof updateSettingsBadge==="function")updateSettingsBadge();
 if(ov&&ov.fx){const d0=novelDone;novelDone=()=>{applyAdminFx(ov.fx);if(d0)d0()}}
 $("novel-tag").textContent=tag||"物語";setBGM(bgmForNovel(tag));renderNovel();
 }
@@ -1621,7 +1621,7 @@ function renderNovel(){
 stopSpeak();
 updateStoryBadge();
 const sc=novelQueue[novelIdx];if(!sc){finishNovel();return}
-if(sc.video){igVideoFile=sc.video;igVideoAutoDone=false;const __nh=$("novel-hint");if(__nh)__nh.textContent="🎬 タップ／クリックで動画が始まります"} /* 3.28: 静止画の後に続けて動画 */
+if(sc.video){igVideoFile=sc.video;igVideoAutoDone=false;const __nh=$("novel-hint");if(__nh)__nh.textContent="🎬 タップ／クリックで動画が始まります"}else{const __nh2=$("novel-hint");if(__nh2)__nh2.textContent="タップ／クリックで進む"} /* 3.28: 静止画の後に続けて動画／3.29: ヒント復帰 */
 if(sc.enter&&!sc._entered){sc._entered=true;sc.enter()}
 const h=sc.hero?hero(sc.hero):null;
 if(sc.img){$("novel-img").src=sc.img;lastStageSrc=sc.img;$("novel-img-chip").classList.add("hidden")}
@@ -2353,7 +2353,7 @@ playNovel([{who:"　",text:"弁論大会。体育館に全校生徒が集まり�
 function evPlanetarium(done){unlockMem("mem_planetarium");
 const cand=HEROINES.filter(h=>S.met[h.id]).sort((a,b)=>S.aff[b.id]-S.aff[a.id])[0]||hero("sakura");
 playNovel([{who:"　",text:"夏休み。市のプラネタリウムの特別投影に、"+cand.name+"を誘った。"},
-{hero:cand.id,who:cand.name,variant:"planet",text:"わあ…満天の星。…暗闇って、少しドキドキするね"},
+{hero:cand.id,who:cand.name,variant:"planet",video:PLANET_VIDEOS[cand.id],text:"わあ…満天の星。…暗闇って、少しドキドキするね"} /* 3.29: 静止画の後にプラネタリウム動画 */,
 {who:"　",text:"ドームいっぱいの星空。解説の声が遠くなり、隣の彼女の呼吸だけが近くに聞こえた。",choices:[
  {label:"そっと手を握る",effect:()=>{S.aff[cand.id]=clamp(S.aff[cand.id]+11)}},
  {label:"星の名前を教える",effect:()=>{S.aff[cand.id]=clamp(S.aff[cand.id]+8);S.stats.gakuryoku=clamp(S.stats.gakuryoku+3)}}]},
@@ -2609,25 +2609,25 @@ if(p.id==="tenmonkan"){ /* 2.76 ふれあいの丘天文館：ヒロインごと
  const TM={
  sakura:[
   {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
-  {hero:h.id,who:h.name,variant:"planet",text:"わあ、星が近い…！ねえ、あの明るいの、何座かな"},
+  {hero:h.id,who:h.name,variant:"planet",video:PLANET_VIDEOS[h.id],text:"わあ、星が近い…！ねえ、あの明るいの、何座かな"},
   {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
   {hero:h.id,who:h.name,variant:"shy",text:"へえ、そんなのあるんだ。今度は昼間に来て、見てみようよ。…でも今は、本物の星がいいな。隣にいるし"},
   {hero:h.id,who:"　",variant:"smile",text:"望遠鏡をのぞく横顔と、降るような星空。帰り道、"+h.short+"が言った。「また来ようね、約束」"}],
  akari:[
   {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
-  {hero:h.id,who:h.name,variant:"planet",text:"星空って、走った後の空みたいに澄んでるね！深呼吸すると、星の匂いがしそう"},
+  {hero:h.id,who:h.name,variant:"planet",video:PLANET_VIDEOS[h.id],text:"星空って、走った後の空みたいに澄んでるね！深呼吸すると、星の匂いがしそう"},
   {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
   {hero:h.id,who:h.name,variant:"smile",text:"シミュレーションかあ。でもさ、本物の空の下で深呼吸するのが一番だと思うな。…あ、流れ星！願い事、間に合った？"},
   {hero:h.id,who:"　",variant:"shy",text:"願い事は内緒、と笑う横顔。星空の下の"+h.short+"は、いつもより少しだけ静かだった。"}],
  yuki:[
   {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
-  {hero:h.id,who:h.name,variant:"planet",text:"…星の光って、何年も前の光なんですよね。…不思議です。遠い昔の光が、今ここに届くなんて"},
+  {hero:h.id,who:h.name,variant:"planet",video:PLANET_VIDEOS[h.id],text:"…星の光って、何年も前の光なんですよね。…不思議です。遠い昔の光が、今ここに届くなんて"},
   {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
   {hero:h.id,who:h.name,variant:"shy",text:"知ってます。…でも、画面の中の星より、今こうして隣で見る星の方が…ずっと、綺麗です"},
   {hero:h.id,who:"　",variant:"smile",text:"静かな丘の上、二人で見上げる星空。"+h.short+"の小さな声が、星明かりに溶けていった。"}],
  rin:[
   {hero:h.id,who:"　",variant:"planet",text:"日曜日。大田原市のふれあいの丘天文館。丘の上の天文台で、星空観望の夜が始まる。"},
-  {hero:h.id,who:h.name,variant:"planet",text:"生徒会長として、たまには空を見上げる時間も必要ね。…ふふ、星がこんなに多いなんて"},
+  {hero:h.id,who:h.name,variant:"planet",video:PLANET_VIDEOS[h.id],text:"生徒会長として、たまには空を見上げる時間も必要ね。…ふふ、星がこんなに多いなんて"},
   {player:true,text:"天文館の中に、天体シミュレーションの凄いソフトがあるみたい。知ってる？"},
   {hero:h.id,who:h.name,variant:"shy",text:"あら、詳しいのね。…でも今夜は、知識より景色を楽しみましょう。…あなたの隣で"},
   {hero:h.id,who:"　",variant:"smile",text:"望遠鏡の向こうの土星と、隣の"+h.short+"の笑顔。どちらも、忘れられない夜になった。"}]
@@ -2641,7 +2641,7 @@ addLog(p.name+"へ"+h.short+"とデート（好感度+"+delta+"、"+cost+"円）
 const dv=p.id==="sea"?"sea":p.id==="pool"?"pool":p.id==="river"?"sea":p.id==="planetarium"?"planet":"date";
 playNovel([
 {hero:h.id,who:"　",variant:dv,text:"日曜日。待ち合わせ場所に、少しおしゃれした"+h.name+"が現れた。"},
-{hero:h.id,who:h.name,variant:dv,text:liked?"ここ、来てみたかったの！誘ってくれてありがとう！":"今日はありがとう。あなたとだと、どこでも楽しいね"},
+{hero:h.id,who:h.name,variant:dv,video:(p.id==="planetarium"?PLANET_VIDEOS[h.id]:undefined),text:liked?"ここ、来てみたかったの！誘ってくれてありがとう！":"今日はありがとう。あなたとだと、どこでも楽しいね"} /* 3.29: プラネタリウムデートは静止画の後に動画 */,
 ...(groupOutingScenes(h,p,dv)||doubleDateScenes(h,p,dv)||dateEncounterScenes(h,p,dv)),
 {hero:h.id,who:"　",variant:dv,text:p.name+"で過ごした休日。帰り道、"+h.short+"が言った。"},
 {hero:h.id,who:h.name,variant:"smile",text:liked?"今日のこと、ずっと覚えてる。…また誘ってね？":"また今度、別の場所にも行ってみたいな"}
@@ -3473,7 +3473,7 @@ function adminRenderLists(){
  cu.querySelectorAll("[data-cu-del]").forEach(b=>{b.onclick=()=>{ADMIN.custom.splice(+b.dataset.cuDel,1);persistAdmin();adminRenderLists();toast("カスタムストーリーを削除しました")}})}
  /* 2.73: 回想連動の動画（ls-op01シリーズ）一覧。data.js の video 付き思い出から自動生成。管理用なので解放状態に関係なく全本再生できる */
  const vd=$("adm-video-list");
- if(vd){const vs=(typeof ALL_MEMORIES!=="undefined"?ALL_MEMORIES:[]).filter(m=>m.video);
+ if(vd){const vs=(typeof ALL_MEMORIES!=="undefined"?ALL_MEMORIES:[]).filter(m=>m.video).filter((m,i,a)=>a.findIndex(x=>x.video===m.video)===i); /* 3.29: 同じ動画ファイルは一覧に1回だけ */
   vd.innerHTML=vs.length?vs.map((m,i)=>{const img=(window.albumImgOf?window.albumImgOf(m):(m.img||""));return '<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #f3b8cc;border-radius:10px;padding:8px;margin:6px 0"><img src="'+img+'" loading="lazy" onerror="this.style.visibility=\'hidden\'" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none"><div style="flex:1"><div style="font-weight:700">'+esc(m.title)+'</div><div style="font-size:12px;color:var(--muted)">'+esc(m.video)+'</div></div><button class="btn small" data-adm-video="'+i+'">▶ 再生</button></div>'}).join(""):'<div class="kv"><span>動画なし</span><span>―</span></div>';
   vd.querySelectorAll("[data-adm-video]").forEach(b=>{b.onclick=()=>{const m=vs[+b.dataset.admVideo];if(!m)return;const f=String(m.video).split("/").pop();adminCollectBgm();$("modal-admin").classList.add("hidden");videoDisplay=[[f,"回想動画　"+m.title]];playSpecialAt(0)}});
  }
@@ -3576,6 +3576,7 @@ function debugPlayNo(raw){
  if(m=no.match(/^LC-(.+)$/)){const ev=LOCAL_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("その地域イベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="LC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:h.id}],done,"🏮 黒羽の出来事");return}
  if(m=no.match(/^KB-(\d+)$/)){S.kuhi=KUHI.slice(0,Math.max(0,+m[1]-1)).map(k=>k.no);kuhiEvent(done,null);return}
  if(m=no.match(/^KV-(\d+)$/)){const __kn=+m[1];if(!KUHI_VIDEOS[__kn]){toast("その句碑動画はありません（KV-1〜KV-10）");return}videoDisplay=Object.keys(KUHI_VIDEOS).map(k=>[KUHI_VIDEOS[k],"句碑読み上げ　"+KUHI[k-1].spot]);$("modal-admin").classList.add("hidden");playSpecialAt(__kn-1);return} /* 3.28: 句碑読み上げ動画の管理者確認用 */
+ if(m=no.match(/^PV-(.+)$/)){const __pvIds=["sakura","akari","yuki","rin"];let __pi=__pvIds.indexOf(m[1].toLowerCase());if(__pi<0)__pi=+m[1]-1;if(!__pvIds[__pi]){toast("そのプラネタリウム動画はありません（PV-1〜PV-4：さくら・あかり・ゆき・りん）");return}videoDisplay=__pvIds.map(id=>[PLANET_VIDEOS[id],"プラネタリウムデート　"+hero(id).name]);$("modal-admin").classList.add("hidden");playSpecialAt(__pi);return} /* 3.29: プラネタリウム動画の管理者確認用 */
  if(m=no.match(/^SC-(.+)$/)){const ev=SECRET_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのレアイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="SC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text,speechHero:null}],done,"✨ レアな出会い");return}
  if(m=no.match(/^CU-(.+)$/)){const cs=(ADMIN.custom||[]).find(c=>(c.no||"").toUpperCase()===no);if(!cs){toast("そのカスタムストーリーはありません");return}const scenes=cs.scenes.map(sc=>({hero:sc.hero||cs.hero||undefined,who:sc.who||undefined,variant:sc.variant||undefined,img:sc.img||undefined,sys:!!sc.sys,player:!!sc.player,text:sc.text||"",choices:Array.isArray(sc.choices)?sc.choices.map(c=>({label:c.label||"つぎへ",effect:()=>applyAdminFx(c.fx)})):undefined}));scenes.__no=cs.no;playNovel(scenes,done,"✒️ "+(cs.title||"カスタムストーリー"));return}
  if(m=no.match(/^N-0([1-5])$/)){
@@ -3889,7 +3890,7 @@ scs=applyOpImg(scs,no);
 const __g0=scs[0];if(__g0&&!__g0.img&&!__g0.hero){const __rain=tag&&(tag.indexOf("雨")>=0||tag.indexOf("梅雨")>=0);$("game-img").src=__rain?"assets/scene-rain.webp":(lastStageSrc||"assets/op01.webp");$("game-img-chip").classList.add("hidden")} /* 2.60: 雨の物語は雨の風景から */
 igQueue=scs;igIdx=0;igDone=done||null;igActive=true;const __sk=$("set-skip");if(__sk)__sk.classList.remove("hidden");
 if(ov&&ov.fx){const d0=igDone;igDone=()=>{applyAdminFx(ov.fx);if(d0)d0()}}
-setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const __fh=(scs.find(function(x){return x&&x.hero})||{}).hero||null;igVideoFile=videoForNovel(igTag,__fh);const __gv=$("game-video");if(__gv)__gv.classList.toggle("hidden",!igVideoFile);updateSettingsBadge();setBGM(bgmForNovel(tag));igVideoAutoDone=false;renderNovelInGame(); /* 2.92: 動画は自動再生せず、つぎへ／画面タップで開始する */
+setImgPattern(tag);$("game-tag").textContent=tag||"物語";igTag=tag||"";const __fh=(scs.find(function(x){return x&&x.hero})||{}).hero||null;igVideoFile=scs.some(function(x){return x&&x.video})?null:videoForNovel(igTag,__fh); /* 3.29: シーン指定動画（句碑・プラネタリウム）がある列ではタグ連動動画を出さず、静止画シーンで切り替える */const __gv=$("game-video");if(__gv)__gv.classList.toggle("hidden",!igVideoFile);updateSettingsBadge();setBGM(bgmForNovel(tag));igVideoAutoDone=false;renderNovelInGame(); /* 2.92: 動画は自動再生せず、つぎへ／画面タップで開始する */
 }
 function renderNovelInGame(){
 stopSpeak();
@@ -3967,6 +3968,8 @@ setInterval(()=>{
 const VIDEO_HERO_FULL={"さくら":"桜井 さくら","あかり":"星野 あかり","ゆき":"月島 ゆき","りん":"藤原 りん","全員":"全員"};
 let videoMode="list", igTag="", igVideoFile=null;
 const VIDEO_RULES=[
+ ["プラネタリウム",{sakura:"sakura-planet.mp4",akari:"akari-planet.mp4",yuki:"yuki-planet.mp4",rin:"rin-planet.mp4"}], /* 3.29 */
+ ["天文館",{sakura:"sakura-planet.mp4",akari:"akari-planet.mp4",yuki:"yuki-planet.mp4",rin:"rin-planet.mp4"}], /* 3.29 */
  ["水族館",{rin:"date-rin.mp4"}],
  ["クリスマス",{sakura:"date-sakura-winter.mp4",akari:"date-akari-winter.mp4",yuki:"date-yuki-winter.mp4",rin:"date-rin-winter.mp4"}],
  ["雪",{sakura:"date-sakura-winter.mp4",akari:"date-akari-winter.mp4",yuki:"date-yuki-winter.mp4",rin:"date-rin-winter.mp4",any:"season-winter.mp4"}],
@@ -4034,7 +4037,7 @@ function renderVideoList(){
   });
  });
  /* 2.73: 回想連動ムービー（data.js の video 付き思い出）の一覧をお宝動画の下に追加 */
- const mems=(typeof ALL_MEMORIES!=="undefined"?ALL_MEMORIES:[]).filter(function(m){return m.video});
+ const mems=(typeof ALL_MEMORIES!=="undefined"?ALL_MEMORIES:[]).filter(function(m){return m.video}).filter(function(m,i,a){return a.findIndex(function(x){return x.video===m.video})===i}); /* 3.29: 同じ動画ファイルは一覧に1回だけ */
  if(mems.length){
   html+='<h3 class="mincho" style="margin:18px 0 4px">🎬 回想ムービー</h3>';
   html+='<p style="font-weight:500;color:var(--muted);line-height:1.7;margin:0 0 8px;font-size:13px">思い出の静止画が動き出す動画です。解放済みの思い出だけ見られます（お宝動画の解放数には数えません）。</p>';
@@ -4058,7 +4061,7 @@ function renderVideoList(){
 let specialIdx=-1, videoDisplay=[], videoBgmOn=false;
 function playSpecialCore(file,title,idx){
  stopSpeak();
- if(file.indexOf("ls-")!==0&&file.indexOf("kuhi")!==0)markVideoSeen(file); /* 2.71: 回想連動の ls 動画はお宝動画の解放数に数えない（おまけCMと同じ扱い） */
+ if(file.indexOf("ls-")!==0&&file.indexOf("kuhi")!==0&&!/-planet\.mp4$/.test(file))markVideoSeen(file); /* 3.29: プラネタリウム動画もお宝動画の解放数に数えない */ /* 2.71: 回想連動の ls 動画はお宝動画の解放数に数えない（おまけCMと同じ扱い） */
  const m=$("modal-video"),v=$("special-video");if(!m||!v)return;
  if(typeof idx==="number")specialIdx=idx;
  $("video-title").textContent="🎁 "+title;$("video-msg").textContent="";

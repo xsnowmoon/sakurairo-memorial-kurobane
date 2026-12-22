@@ -28,7 +28,7 @@
 </script>
 <script>
 /* 2.63 自動バージョンチェック：開く時にサーバーの version.txt と比べ、新しければ ?r= で読み直す */
-(function(){var MY="202612210328";try{
+(function(){var MY="202612220329";try{
  if(location.protocol==="file:")return;
  fetch("version.txt",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
   var sv=(t||"").trim();
@@ -63,7 +63,7 @@
 <title>桜色メモリアル 〜ときめき学園物語〜</title>
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?b=202612210328">
+<link rel="stylesheet" href="style.css?b=202612220329">
 
 </head>
 <body>
@@ -82,7 +82,7 @@
       <button class="btn primary" id="btn-opening">🎬 オープニングを見る</button>
       <button class="btn" id="btn-to-title2">トップページへ進む</button>
     </div>
-    <p class="sub" style="margin-top:16px"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261221.3.28</p>
+    <p class="sub" style="margin-top:16px"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261222.3.29</p>
   </div>
 </main>
 
@@ -126,7 +126,7 @@
       <span id="vol-label" style="min-width:46px;text-align:right;font-size:14px">50%</span>
     </div>
     <div style="text-align:center;margin-top:10px;font-size:14px">🎵 主題歌は <a href="https://youtu.be/_cBvtVPp7q0" target="_blank" rel="noopener" style="color:var(--pink-d);font-weight:900">YouTube</a> でも公開中</div>
-    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261221.3.28</div>
+    <div class="credit"><a href="https://xsnowmoon.github.io/" target="_blank" rel="noopener">Snow Moon</a> Ver.20261222.3.29</div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" id="btn-qr" style="min-height:44px">📱 お友達紹介QR</button><button type="button" class="btn" id="btn-cm" style="min-height:44px">🎬 おまけ動画</button><button type="button" class="btn" id="btn-about-open" style="min-height:44px">ℹ️ 作品情報</button></div>
   </div>
   <div class="card hidden" id="howto-card" style="margin-top:14px">
@@ -703,7 +703,7 @@
     <div id="adm-cu-list" style="margin-top:10px"></div>
 
     <h4 class="adm-sec">🐞 デバッグ</h4>
-    <p class="adm-note">ストーリーNo（画面右下／左下に表示される番号）を入力すると、その場面を直接再生できます。例：P-001、EV-18、ST-yuki-2、HK-hok_ayu、LC-yana、KB-3、KV-3（句碑読み上げ動画）、CU-001、SC-madam、RS-001（ライスシャワー）。再生は現在のプレイ状態のまま行われます（パラメータが変化することがあるので、セーブしてからの利用がおすすめです）。</p>
+    <p class="adm-note">ストーリーNo（画面右下／左下に表示される番号）を入力すると、その場面を直接再生できます。例：P-001、EV-18、ST-yuki-2、HK-hok_ayu、LC-yana、KB-3、KV-3（句碑読み上げ動画）、PV-1（プラネタリウム動画。PV-1〜PV-4＝さくら・あかり・ゆき・りん）、CU-001、SC-madam、RS-001（ライスシャワー）。再生は現在のプレイ状態のまま行われます（パラメータが変化することがあるので、セーブしてからの利用がおすすめです）。</p>
     <div class="field"><label>ストーリーNo</label><input type="text" id="adm-dbg-no" placeholder="EV-18"></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn small primary" id="adm-dbg-play">▶ このNoから再生</button>
@@ -722,7 +722,7 @@
     <div class="field" style="margin-top:10px"><label>🏥 先生ルート状態（v2デバッグ）</label><div id="adm-nurse-state" style="font-weight:700">―</div></div>
 
     <h4 class="adm-sec">🎬 動画管理</h4>
-    <p class="adm-note">回想アルバムと連動した動画（ls-op01シリーズと、月島ゆきの句碑読み上げ動画10本）の一覧です。動画ファイルはサーバーの videos フォルダに置きます。アルバムで思い出を開くと「▶ 動画を見る」から、その静止画が動き出す動画を再生できます（自動再生はしません。お宝動画の解放数には数えません）。</p>
+    <p class="adm-note">回想アルバムと連動した動画（ls-op01シリーズと、月島ゆきの句碑読み上げ動画10本、プラネタリウムデート動画4本）の一覧です。動画ファイルはサーバーの videos フォルダに置きます。アルバムで思い出を開くと「▶ 動画を見る」から、その静止画が動き出す動画を再生できます（自動再生はしません。お宝動画の解放数には数えません）。</p>
     <div id="adm-video-list" style="margin-top:10px"></div>
 
     <h4 class="adm-sec">💾 管理データのセーブ／読み込み</h4>
@@ -742,9 +742,9 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="data.js?b=202612210328"></script>
-<script src="story.js?b=202612210328"></script>
-<script src="engine.js?b=202612210328"></script>
+<script src="data.js?b=202612220329"></script>
+<script src="story.js?b=202612220329"></script>
+<script src="engine.js?b=202612220329"></script>
 <script>
 /* 2.47: 紹介文の数字はデータから自動表示（追加・変更しても書き換え不要にする） */
 (function(){
