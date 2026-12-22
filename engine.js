@@ -396,6 +396,11 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
  const __scExpr=Object.assign({},sc,{text:__heroText});
  tuberCur={prefix:prefix,hero:hid,expr:tuberExprFor(__scExpr),sc:sc,speaking:__heroText.length>0,imgEl:imgEl,chipEl:chipEl};
  tuberMouth=0;tuberGestureStop();
+ /* 3.30: ベース画像は常に contain。口パクベースは月島ゆきだけ
+    700x1400（1:2）で他3人 800x1200（2:3）とサイズが違い、表情画像は
+    800x1200（あかりの通常だけ 800x1600）。枠の比率と画像の比率が
+    切替・読み込みの途中で一瞬ずれても、横長に引き伸ばされないようにする */
+ els.base.style.objectFit="contain";
  if(hid==="sakura"&&tuberExprOn&&els.full){
   tuberPreload();
   tuberSceneKey=tuberSceneExpr(__scExpr);
@@ -432,8 +437,10 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   tuberPreloadExp(hid);
   const target=expKeyFor(__scExpr);
   tuberCur.expKey=target;
-  els.base.src=expImg(hid,"normal");
-  els.base.style.objectFit="contain"; /* 3.20: akari-exp01だけ800x1600(1:2)のため、base層の引き伸ばしを防ぐ。2:3の画像には影響なし */
+  /* 3.30: base層も目標の表情画像にする。表情画像の読み込み中に
+     通常顔（exp01）が一瞬出る「お化け」を防ぐ。あかりの exp01 だけ
+     800x1600（1:2）でサイズが違う問題もこれで避けられる */
+  els.base.src=expImg(hid,target);
   tuberSetGeo(els,D);
   els.mouthS.src=D.img.mouthS;
   els.mouthS.style.left="40%";els.mouthS.style.top="41%";els.mouthS.style.width="20%";
@@ -455,12 +462,22 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
   const h2=hero(hid);
   if(chipEl){chipEl.textContent="🌸 "+(h2?h2.short:hid)+"・"+(EXPR22[target]?EXPR22[target].label:target);chipEl.classList.remove("hidden")}
  }else{
+  /* 3.30: ヒロインのセリフが無い場面では口パクベース画像を出さない。
+     地の文だけの場面（私服・浴衣等の非制服 variant や表情OFF時）で
+     口パク用ベース絵が一瞬／そのまま表示される「お化け現象」の修正。
+     場面イラスト（imgEl）をそのまま表示する。全コマンド・全ヒロイン共通 */
+  if(!tuberCur.speaking){tuberHide(prefix);return}
   tuberSceneKey=null;tuberFullKey=null;tuberCur.expKey=null;
-  if(els.full){els.full.style.opacity=0;els.full.dataset.key=""}
-  if(els.full2){els.full2.style.opacity=0;els.full2.dataset.key=""}
+  /* 3.30: 表情画像レイヤーはフェードさせず即座に消す。0.45秒の
+     クロスフェードが残ると、口パクベースの上に前の表情画像が
+     横長の枠のまま重なって一瞬見える */
+  if(els.full){els.full.style.transition="none";els.full.style.opacity=0;els.full.dataset.key=""}
+  if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0;els.full2.dataset.key=""}
   /* 2.95: 表情OFFへ切り替えた直後でも、ベース絵を旧来の動く立ち絵用に
-     戻す（表情画像の上に口パッチがずれて浮く不具合の修正） */
-  els.base.src=D.img.base;els.base.style.objectFit="";els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
+     戻す（表情画像の上に口パッチがずれて浮く不具合の修正）。
+     3.30: objectFit は contain のまま（ゆきの 1:2 ベースを横長にしない） */
+  els.base.src=D.img.base;els.mouthS.src=D.img.mouthS;tuberSetGeo(els,D);
+  els.eyes.style.opacity=0; /* 3.30: 前の場面のまばたきパッチを残さない */
   tuberApplyFace();
  }
  els.wrap.classList.remove("hidden");
@@ -476,6 +493,10 @@ function tuberShow(prefix,hid,sc,imgEl,chipEl){
 function tuberHide(prefix){
  const els=tuberEls(prefix);if(!els.wrap)return;
  tuberGestureStop();
+ /* 3.30: 表情画像レイヤーのフェードを残さない（次に表示した時に
+    前の画像が一瞬重なる「お化け」を防ぐ） */
+ if(els.full){els.full.style.transition="none";els.full.style.opacity=0}
+ if(els.full2){els.full2.style.transition="none";els.full2.style.opacity=0}
  els.wrap.classList.add("hidden");
  if(tuberCur.prefix===prefix){tuberCur={prefix:null,hero:null,expr:"normal"};tuberTalkStop()}
  const imgEl=$(prefix==="novel"?"novel-img":"game-img");if(imgEl)imgEl.classList.remove("hidden");
