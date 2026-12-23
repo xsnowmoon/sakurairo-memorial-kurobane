@@ -620,7 +620,14 @@ const NEW_MEMORIES=[
 {id:"mem_tenmonkan_sakura",title:"天文館の星空（さくら）",date:"休日",hero:"sakura",tag:"デート",cat:"デート",variant:"planet",video:"videos/sakura-planet.mp4",text:"ふれあいの丘天文館で、さくらと星空観望。望遠鏡をのぞく横顔と、降るような星空。「また来ようね、約束」",cond:"デート先「ふれあいの丘天文館」にさくらと行く"},
 {id:"mem_tenmonkan_akari",title:"天文館の星空（あかり）",date:"休日",hero:"akari",tag:"デート",cat:"デート",variant:"planet",video:"videos/akari-planet.mp4",text:"ふれあいの丘天文館で、あかりと星空観望。流れ星に願い事は間に合ったのか、答えは内緒のまま。",cond:"デート先「ふれあいの丘天文館」にあかりと行く"},
 {id:"mem_tenmonkan_yuki",title:"天文館の星空（ゆき）",date:"休日",hero:"yuki",tag:"デート",cat:"デート",variant:"planet",video:"videos/yuki-planet.mp4",text:"ふれあいの丘天文館で、ゆきと星空観望。何年も前の星の光と、隣で見る今の星。「画面の中の星より、ずっと綺麗です」",cond:"デート先「ふれあいの丘天文館」にゆきと行く"},
-{id:"mem_tenmonkan_rin",title:"天文館の星空（りん）",date:"休日",hero:"rin",tag:"デート",cat:"デート",variant:"planet",video:"videos/rin-planet.mp4",text:"ふれあいの丘天文館で、りんと星空観望。望遠鏡の向こうの土星と、隣の笑顔。知識より景色を楽しんだ夜。",cond:"デート先「ふれあいの丘天文館」にりんと行く"}
+{id:"mem_tenmonkan_rin",title:"天文館の星空（りん）",date:"休日",hero:"rin",tag:"デート",cat:"デート",variant:"planet",video:"videos/rin-planet.mp4",text:"ふれあいの丘天文館で、りんと星空観望。望遠鏡の向こうの土星と、隣の笑顔。知識より景色を楽しんだ夜。",cond:"デート先「ふれあいの丘天文館」にりんと行く"},
+{id:"mem_my01",title:"休養の日の夢 1",date:"休養の日",hero:"sakura",tag:"休養",cat:"休養",img:"my/my00.webp",video:"my/my01.mp4",text:"休養の午後、うたた寝の中で見た夢。月明かりの部屋で、誰かが静かに何かを作っていた。目覚めた後も、温かい余韻だけが残った。",cond:"「休養する」を選んだ時にランダムで発生（月1回まで）。夢は6種類"},
+{id:"mem_my02",title:"休養の日の夢 2",date:"休養の日",hero:"sakura",tag:"休養",cat:"休養",img:"my/my00.webp",video:"my/my02.mp4",text:"休養の午後、うたた寝の中で見た夢。月明かりの部屋で、誰かが静かに何かを作っていた。目覚めた後も、温かい余韻だけが残った。",cond:"「休養する」を選んだ時にランダムで発生（月1回まで）。夢は6種類"},
+{id:"mem_my03",title:"休養の日の夢 3",date:"休養の日",hero:"sakura",tag:"休養",cat:"休養",img:"my/my00.webp",video:"my/my03.mp4",text:"休養の午後、うたた寝の中で見た夢。月明かりの部屋で、誰かが静かに何かを作っていた。目覚めた後も、温かい余韻だけが残った。",cond:"「休養する」を選んだ時にランダムで発生（月1回まで）。夢は6種類"},
+{id:"mem_my04",title:"休養の日の夢 4",date:"休養の日",hero:"sakura",tag:"休養",cat:"休養",img:"my/my00.webp",video:"my/my04.mp4",text:"休養の午後、うたた寝の中で見た夢。月明かりの部屋で、誰かが静かに何かを作っていた。目覚めた後も、温かい余韻だけが残った。",cond:"「休養する」を選んだ時にランダムで発生（月1回まで）。夢は6種類"},
+{id:"mem_my05",title:"休養の日の夢 5",date:"休養の日",hero:"sakura",tag:"休養",cat:"休養",img:"my/my00.webp",video:"my/my05.mp4",text:"休養の午後、うたた寝の中で見た夢。月明かりの部屋で、誰かが静かに何かを作っていた。目覚めた後も、温かい余韻だけが残った。",cond:"「休養する」を選んだ時にランダムで発生（月1回まで）。夢は6種類"},
+{id:"mem_my06",title:"休養の日の夢 6",date:"休養の日",hero:"sakura",tag:"休養",cat:"休養",img:"my/my00.webp",video:"my/my06.mp4",text:"休養の午後、うたた寝の中で見た夢。月明かりの部屋で、誰かが静かに何かを作っていた。目覚めた後も、温かい余韻だけが残った。",cond:"「休養する」を選んだ時にランダムで発生（月1回まで）。夢は6種類"}
+
 ];
 NEW_MEMORIES.forEach(m=>{if(!ALL_MEMORIES.some(x=>x.id===m.id))ALL_MEMORIES.push(m)});
 /* 既存エントリの正規化：カテゴリと解放条件テキストを付与（攻略本生成用） */
@@ -635,7 +642,7 @@ const KUHI_IMGS={1:"assets/kuhi01.webp",2:"assets/kuhi02.webp",3:"assets/kuhi03.
 /* 3.28: 句碑読み上げ動画（月島ゆき）。静止画を表示した後、タップ／つぎへで続けて再生。ファイルは videos/kuhi01-yuki.mp4 〜 kuhi10-yuki.mp4（本体ZIPには含めない） */
 const KUHI_VIDEOS={1:"kuhi01-yuki.mp4",2:"kuhi02-yuki.mp4",3:"kuhi03-yuki.mp4",4:"kuhi04-yuki.mp4",5:"kuhi05-yuki.mp4",6:"kuhi06-yuki.mp4",7:"kuhi07-yuki.mp4",8:"kuhi08-yuki.mp4",9:"kuhi09-yuki.mp4",10:"kuhi10-yuki.mp4"};
 /* 3.29: プラネタリウムデート動画4本（各ヒロインが話しかける）。静止画（assets/<hero>-planet.webp）を表示した後、タップ／つぎへで続けて再生。ファイルは videos/sakura-planet.mp4 / akari-planet.mp4 / yuki-planet.mp4 / rin-planet.mp4（本体ZIPには含めない） */
-const PLANET_VIDEOS={sakura:"sakura-planet.mp4",akari:"akari-planet.mp4",yuki:"yuki-planet.mp4",rin:"rin-planet.mp4"};
+const PLANET_VIDEOS={sakura:"sakura-planet.mp4",akari:"akari-planet.mp4",yuki:"yuki-planet.mp4",rin:"rin-planet.mp4"}; /* 3.32: 休養の夢動画6本。静止画 my/my00.webp を表示した後、タップ／つぎへで続けて再生。ファイルは my/my01.mp4〜my06.mp4（本体ZIPには含めない） */ const MY_VIDEOS=["my/my01.mp4","my/my02.mp4","my/my03.mp4","my/my04.mp4","my/my05.mp4","my/my06.mp4"]; const MY_IMG="my/my00.webp";
 /* ===== Snow Moon 楽曲ライブラリ（bgmフォルダのmp3・全曲いつでも試聴可） ===== */
 const SONG_LIBRARY=[
 ["op01","さくらのむこうへ","オープニング／主題歌"],

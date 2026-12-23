@@ -1914,6 +1914,21 @@ function soloCommandResult(id,msgs,done){ /* 2.60: 勉強・運動・休養・�
  if(!scenes){done();return}
  playNovel(scenes,done,tag);
 }
+function restMyEvent(msgs,done){ /* 3.32: 休養の夢（月1回まで・ランダム） */
+ const dl=dateLabel(S.turn),mk=gradeOf(S.turn)*12+dl.month;
+ if(S.flags.myRestMonth===mk||Math.random()>=0.35)return false;
+ S.flags.myRestMonth=mk;
+ const n=1+Math.floor(Math.random()*6);
+ unlockMem("mem_my0"+n);
+ addLog("🛋️ 休養の午後、不思議な夢を見た（夢 "+n+"/6）");
+ const sum=(msgs&&msgs.length)?("（"+msgs.join("、")+"）"):"";
+ playNovel([
+  {who:"　",img:MY_IMG,video:MY_VIDEOS[n-1],text:"その週は自宅でのんびり休養した。午後の日差しの中で、つい、うたた寝をしてしまった。"},
+  {who:"　",text:"夢の中で見たのは、月明かりの部屋。モニターの光と、静かに何かを作る人の背中。…なんだか、温かい夢だった。"},
+  {player:true,text:"…よく寝た。体も心も、すっきりした気がする。"+sum}
+ ],done,"🛋️ 休養の夢");
+ return true;
+}
 function doCommand(id){
 if(gameBusy||!S||S.ended)return;
 if(S.sick&&id!=="rest"){toast("🤒 寝込んでいる…今週は「休養する」で体を休めよう");sysNotify("🤒 寝込んでいるため行動できません。「休養する」を選んでください",1);return}
@@ -1947,6 +1962,7 @@ if(turnInYear(S.turn)===18&&S.flags.fireworksYear!==gradeOf(S.turn)&&HEROINES.so
 const ev=scheduledEvent();
 if(ev){bigEvMark("sched");__adminNextNo="EV-"+String(turnInYear(S.turn)).padStart(2,"0");render();ev(()=>{bonusEvent(id,()=>{gameBusy=false;nextTurn()})});return}
 if((!bigEvUsed()||(phaseOf()===1&&S.flags.bigEvId==="sched"))&&storyEvent(()=>{gameBusy=false;nextTurn()})){bigEvMark("story");render();return} /* 3.11: 固定行事のない週だけでは3年生で物語が4章分しか進まず第8章に到達不能だったため、金曜だけは月曜の固定行事の後に物語章を許可（同じ大イベントの重複は従来どおり防止） */
+if(id==="rest"&&restMyEvent(msgs,()=>{gameBusy=false;nextTurn()})){render();return} /* 3.32: 休養の夢（固定行事・物語の後、通常ランダムの前） */
 const roll=Math.random();
 /* 2.82: 週2回選択のためランダムイベント確率は1回あたり約半分（週合計は従来並み、月曜・金曜に分散） */
 if(roll<0.10&&hokkoriEvent(()=>{gameBusy=false;nextTurn()})){render();return}
@@ -3518,7 +3534,7 @@ function adminRenderLists(){
  const vd=$("adm-video-list");
  if(vd){const vs=(typeof ALL_MEMORIES!=="undefined"?ALL_MEMORIES:[]).filter(m=>m.video).filter((m,i,a)=>a.findIndex(x=>x.video===m.video)===i); /* 3.29: 同じ動画ファイルは一覧に1回だけ */
   vd.innerHTML=vs.length?vs.map((m,i)=>{const img=(window.albumImgOf?window.albumImgOf(m):(m.img||""));return '<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #f3b8cc;border-radius:10px;padding:8px;margin:6px 0"><img src="'+img+'" loading="lazy" onerror="this.style.visibility=\'hidden\'" style="width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none"><div style="flex:1"><div style="font-weight:700">'+esc(m.title)+'</div><div style="font-size:12px;color:var(--muted)">'+esc(m.video)+'</div></div><button class="btn small" data-adm-video="'+i+'">▶ 再生</button></div>'}).join(""):'<div class="kv"><span>動画なし</span><span>―</span></div>';
-  vd.querySelectorAll("[data-adm-video]").forEach(b=>{b.onclick=()=>{const m=vs[+b.dataset.admVideo];if(!m)return;const f=String(m.video).split("/").pop();adminCollectBgm();$("modal-admin").classList.add("hidden");videoDisplay=[[f,"回想動画　"+m.title]];playSpecialAt(0)}});
+  vd.querySelectorAll("[data-adm-video]").forEach(b=>{b.onclick=()=>{const m=vs[+b.dataset.admVideo];if(!m)return;const f=String(m.video);adminCollectBgm(); /* 3.32: my/ パス保持 */$("modal-admin").classList.add("hidden");videoDisplay=[[f,"回想動画　"+m.title]];playSpecialAt(0)}});
  }
 }
 function openAdmin(){
@@ -3619,7 +3635,7 @@ function debugPlayNo(raw){
  if(m=no.match(/^LC-(.+)$/)){const ev=LOCAL_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("その地域イベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="LC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――黒羽の出来事「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text.replaceAll("{hero}",h.short),speechHero:h.id}],done,"🏮 黒羽の出来事");return}
  if(m=no.match(/^KB-(\d+)$/)){S.kuhi=KUHI.slice(0,Math.max(0,+m[1]-1)).map(k=>k.no);kuhiEvent(done,null);return}
  if(m=no.match(/^KV-(\d+)$/)){const __kn=+m[1];if(!KUHI_VIDEOS[__kn]){toast("その句碑動画はありません（KV-1〜KV-10）");return}videoDisplay=Object.keys(KUHI_VIDEOS).map(k=>[KUHI_VIDEOS[k],"句碑読み上げ　"+KUHI[k-1].spot]);$("modal-admin").classList.add("hidden");playSpecialAt(__kn-1);return} /* 3.28: 句碑読み上げ動画の管理者確認用 */
- if(m=no.match(/^PV-(.+)$/)){const __pvIds=["sakura","akari","yuki","rin"];let __pi=__pvIds.indexOf(m[1].toLowerCase());if(__pi<0)__pi=+m[1]-1;if(!__pvIds[__pi]){toast("そのプラネタリウム動画はありません（PV-1〜PV-4：さくら・あかり・ゆき・りん）");return}videoDisplay=__pvIds.map(id=>[PLANET_VIDEOS[id],"プラネタリウムデート　"+hero(id).name]);$("modal-admin").classList.add("hidden");playSpecialAt(__pi);return} /* 3.29: プラネタリウム動画の管理者確認用 */
+ if(m=no.match(/^PV-(.+)$/)){const __pvIds=["sakura","akari","yuki","rin"];let __pi=__pvIds.indexOf(m[1].toLowerCase());if(__pi<0)__pi=+m[1]-1;if(!__pvIds[__pi]){toast("そのプラネタリウム動画はありません（PV-1〜PV-4：さくら・あかり・ゆき・りん）");return}videoDisplay=__pvIds.map(id=>[PLANET_VIDEOS[id],"プラネタリウムデート　"+hero(id).name]);$("modal-admin").classList.add("hidden");playSpecialAt(__pi);return} /* 3.29: プラネタリウム動画の管理者確認用 */ if(m=no.match(/^MY-(\d+)$/)){const __mn=+m[1];if(__mn<1||__mn>6){toast("その休養の夢動画はありません（MY-1〜MY-6）");return}videoDisplay=MY_VIDEOS.map((f,i)=>[f,"休養の夢 "+(i+1)]);$("modal-admin").classList.add("hidden");playSpecialAt(__mn-1);return} /* 3.32: 休養の夢動画の管理者確認用 */
  if(m=no.match(/^SC-(.+)$/)){const ev=SECRET_EVENTS.find(x=>x.id===m[1].toLowerCase());if(!ev){toast("そのレアイベントはありません");return}const h=hero(ev.img||"sakura");__adminNextNo="SC-"+ev.id;playNovel([{hero:h.id,who:"　",variant:"normal",text:"――レアな出会い「"+ev.title+"」"},{hero:h.id,who:"　",variant:"smile",text:ev.text,speechHero:null}],done,"✨ レアな出会い");return}
  if(m=no.match(/^CU-(.+)$/)){const cs=(ADMIN.custom||[]).find(c=>(c.no||"").toUpperCase()===no);if(!cs){toast("そのカスタムストーリーはありません");return}const scenes=cs.scenes.map(sc=>({hero:sc.hero||cs.hero||undefined,who:sc.who||undefined,variant:sc.variant||undefined,img:sc.img||undefined,sys:!!sc.sys,player:!!sc.player,text:sc.text||"",choices:Array.isArray(sc.choices)?sc.choices.map(c=>({label:c.label||"つぎへ",effect:()=>applyAdminFx(c.fx)})):undefined}));scenes.__no=cs.no;playNovel(scenes,done,"✒️ "+(cs.title||"カスタムストーリー"));return}
  if(m=no.match(/^N-0([1-5])$/)){
@@ -3749,7 +3765,7 @@ function renderAlbumGrid(){
    $("album-detail").classList.remove("hidden");
    $("detail-tag").textContent=m.tag+"｜"+m.date;$("detail-title").textContent=m.title;
    $("detail-img").src=mImg;const __pq2=placeOf(mImg);const __dm=$("detail-map");if(__dm){__dm.classList.toggle("hidden",!__pq2);__dm.setAttribute("data-q",__pq2||"")}$("detail-text").textContent=m.text+(m.cond?"\n\n【解放条件】"+m.cond:"");
-   const __dv=$("detail-video");if(__dv){if(m.video){__dv.classList.remove("hidden");__dv.onclick=()=>{const f=String(m.video).split("/").pop();videoDisplay=[[f,"回想動画　"+m.title]];playSpecialAt(0)}}else{__dv.classList.add("hidden");__dv.onclick=null}}
+   const __dv=$("detail-video");if(__dv){if(m.video){__dv.classList.remove("hidden");__dv.onclick=()=>{const f=String(m.video);videoDisplay=[[f,"回想動画　"+m.title]];playSpecialAt(0) /* 3.32: my/ パス保持 */}}else{__dv.classList.add("hidden");__dv.onclick=null}}
    $("album-detail").scrollIntoView({behavior:"smooth",block:"nearest"});beep(700,.08)};
   $("album-grid").appendChild(b);
  });
@@ -4104,13 +4120,13 @@ function renderVideoList(){
 let specialIdx=-1, videoDisplay=[], videoBgmOn=false;
 function playSpecialCore(file,title,idx){
  stopSpeak();
- if(file.indexOf("ls-")!==0&&file.indexOf("kuhi")!==0&&!/-planet\.mp4$/.test(file))markVideoSeen(file); /* 3.29: プラネタリウム動画もお宝動画の解放数に数えない */ /* 2.71: 回想連動の ls 動画はお宝動画の解放数に数えない（おまけCMと同じ扱い） */
+ if(file.indexOf("ls-")!==0&&file.indexOf("kuhi")!==0&&file.indexOf("my/")!==0&&!/-planet\.mp4$/.test(file))markVideoSeen(file); /* 3.32: 休養の夢動画もお宝動画の解放数に数えない */ /* 3.29: プラネタリウム動画もお宝動画の解放数に数えない */ /* 2.71: 回想連動の ls 動画はお宝動画の解放数に数えない（おまけCMと同じ扱い） */
  const m=$("modal-video"),v=$("special-video");if(!m||!v)return;
  if(typeof idx==="number")specialIdx=idx;
  $("video-title").textContent="🎁 "+title;$("video-msg").textContent="";
  if(!videoBgmOn)bgmStopAll();
  m.classList.remove("hidden");
- v.src="videos/"+file;
+ v.src=(file.indexOf("/")>=0?file:"videos/"+file); /* 3.32: my/ 等フォルダ付きパスはそのまま */
  try{const p=v.play&&v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}
 }
 function playSpecial(file,title,idx){
